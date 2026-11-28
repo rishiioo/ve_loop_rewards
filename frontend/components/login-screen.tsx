@@ -60,7 +60,7 @@ export function LoginScreen() {
               <div className={styles.forgotRow}><a href="#forgot">Forgot password?</a></div>
               <button className={styles.submitButton} type="submit" disabled={loading}>{loading ? <><span className={styles.spinner} /> Logging in…</> : <>Log In <ArrowRight size={17} /></>}</button>
             </form>
-            <p className={styles.createAccount}>New here? <a href="#create-account">Create account</a></p>
+            <p className={styles.createAccount}>New here? <a href="/register">Create account</a></p>
             <div className={styles.trust}><ShieldCheck size={16} /><span>Official rewards only on <strong>VeloopRewards.in</strong></span></div>
           </div>
         </section>
