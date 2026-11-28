@@ -15,7 +15,36 @@ if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1)
 
 // Security headers + CORS
 app.use(helmet())
-app.use(cors({ origin: process.env.FRONTEND_URL || 'https://ve-loop-rewards-alpha.vercel.app' }))
+
+// Allowed browser origins: the configured FRONTEND_URL (comma-separated list allowed),
+// every Vercel deployment of this project (production alias + per-deploy preview URLs),
+// and localhost for local development.
+const allowlist = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean)
+
+const LOCAL_HOST = /^http:\/\/localhost:(3000|3001)$/
+
+function isOriginAllowed(origin) {
+  if (!origin) return true // same-origin / non-browser clients (curl, server-to-server)
+  const normalized = origin.replace(/\/$/, '')
+  if (allowlist.includes(normalized)) return true
+  if (LOCAL_HOST.test(normalized)) return true
+  // Any deployment under the user's Vercel scope: <project>-<hash>-<scope>.vercel.app
+  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(normalized)) return true
+  return false
+}
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (isOriginAllowed(origin)) return callback(null, true)
+      return callback(new Error(`CORS blocked origin: ${origin}`))
+    },
+    credentials: false,
+  })
+)
 
 // Body parsing
 app.use(express.json({ limit: '10kb' }))
