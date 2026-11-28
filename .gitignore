@@ -1,0 +1,9 @@
+# See https://help.github.com/articles/ignoring-files/
+# Default global gitignore supports
+node_modules/
+.env
+*.env.local
+*.pem
+*.key
+**/seed.js
+**/tests/**
