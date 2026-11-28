@@ -2,12 +2,12 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://ve-loop-rewards-backend.onrender.com/api/$1"
+      "destination": "https://ve-loop-rewards.onrender.com/api/$1"
     }
   ],
   "env": {
     "NODE_ENV": "production",
-    "API_URL": "https://ve-loop-rewards-backend.onrender.com",
-    "NEXT_PUBLIC_API_URL": "https://ve-loop-rewards-backend.onrender.com"
+    "API_URL": "https://ve-loop-rewards.onrender.com",
+    "NEXT_PUBLIC_API_URL": "https://ve-loop-rewards.onrender.com"
   }
 }

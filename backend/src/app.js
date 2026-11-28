@@ -15,7 +15,7 @@ if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1)
 
 // Security headers + CORS
 app.use(helmet())
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }))
+app.use(cors({ origin: process.env.FRONTEND_URL || 'https://ve-loop-rewards-alpha.vercel.app' }))
 
 // Body parsing
 app.use(express.json({ limit: '10kb' }))
