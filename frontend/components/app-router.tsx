@@ -1,0 +1,9 @@
+'use client'
+
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { LoginScreen } from './login-screen'
+import { StreakScreen } from './streak-screen'
+
+export function AppRouter() {
+  return <Routes><Route path="/login" element={<LoginScreen />} /><Route path="/daily-streak" element={<StreakScreen />} /><Route path="*" element={<Navigate to="/login" replace />} /></Routes>
+}

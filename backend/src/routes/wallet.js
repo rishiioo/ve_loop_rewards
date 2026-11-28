@@ -1,12 +1,13 @@
 const express = require('express')
 const router = express.Router()
+const { protect } = require('../middleware/auth')
 const Wallet = require('../models/Wallet')
 
 /**
  * GET /api/wallet
  * Get user wallet balance
  */
-router.get('/', async (req, res, next) => {
+router.get('/', protect, async (req, res, next) => {
   try {
     const wallet = await Wallet.findOne({ userId: req.user._id }).lean()
     if (!wallet) {

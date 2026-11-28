@@ -1,65 +1,100 @@
-require('dotenv').config();
+require('dotenv').config()
 
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const rateLimit = require('express-rate-limit');
-const morgan = require('morgan');
-const xss = require('xss-clean');
-const mongoSanitize = require('express-mongo-sanitize');
+const express = require('express')
+const helmet = require('helmet')
+const cors = require('cors')
+const rateLimit = require('express-rate-limit')
+const morgan = require('morgan')
+const xss = require('xss-clean')
+const mongoSanitize = require('express-mongo-sanitize')
 
-const connectDB = require('./config/db');
+const app = express()
 
-const app = express();
+// Needed when running behind a proxy (Render / Railway / Vercel) so rate limiting sees real IPs
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1)
+
+// Security headers + CORS
+app.use(helmet())
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }))
 
 // Body parsing
-app.use(express.json({ limit: '10kb' }));
+app.use(express.json({ limit: '10kb' }))
 
-// Security
-app.use(helmet());
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }));
-
-// Dev-only time travel routes (missed-day testing)
-if (process.env.NODE_ENV !== 'production') {
-  app.use('/api/dev', require('./routes/dev'))
-}
-app.use(xss());
-app.use(mongoSanitize());
+// Sanitization
+app.use(mongoSanitize())
+// xss-clean HTML-escapes strings (e.g. "<" in a password), so skip it for the auth routes
+const xssClean = xss()
+app.use((req, res, next) => (req.path.startsWith('/api/auth') ? next() : xssClean(req, res, next)))
 
 // Rate limiting
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 });
-app.use(limiter);
+app.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: process.env.NODE_ENV === 'production' ? 300 : 2000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' },
+  })
+)
 
 // Dev logging
 if (process.env.NODE_ENV !== 'production') {
-  app.use(morgan('dev'));
+  app.use(morgan('dev'))
 }
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: 'API is healthy' });
-});
+  res.json({ success: true, message: 'API is healthy' })
+})
 
 // Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/daily-streak', require('./routes/dailyStreak'));
-app.use('/api/wallet', require('./routes/wallet'));
+app.use('/api/auth', require('./routes/auth'))
+app.use('/api/daily-streak', require('./routes/dailyStreak'))
+app.use('/api/wallet', require('./routes/wallet'))
+
+// Dev-only time travel routes (missed-day testing) — never mounted in production
+if (process.env.NODE_ENV !== 'production') {
+  app.use('/api/dev', require('./routes/dev'))
+}
 
 // 404
-app.use('*', (req, res) => {
-  res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Not found' });
-});
+app.use((req, res) => {
+  res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Not found' })
+})
 
-// Central error handler
-app.use((err, req, res, next) => {
-  console.error('⚠️ Error handler:', err.message, err.stack);
-  const status = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
-  res.status(status).json({ success: false, code: err.code || 'SERVER_ERROR', message });
-});
+// Central error handler — never leaks MongoServerError / CastError internals
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  let status = err.statusCode || err.status || 500
+  let code = err.code && typeof err.code === 'string' ? err.code : 'SERVER_ERROR'
+  let message = err.message || 'Internal Server Error'
 
-module.exports = app;
-// Dev-only time travel routes (missed-day testing)  
-if (process.env.NODE_ENV !== 'production') {  
-  app.use('/api/dev', require('./routes/dev'))  
-} 
+  if (err.type === 'entity.parse.failed') {
+    status = 400
+    code = 'INVALID_JSON'
+    message = 'Invalid JSON body.'
+  } else if (err.type === 'entity.too.large') {
+    status = 413
+    code = 'PAYLOAD_TOO_LARGE'
+    message = 'Request body too large.'
+  } else if (err.code === 11000) {
+    status = 409
+    code = 'DUPLICATE'
+    message = 'Duplicate entry.'
+  } else if (err.name === 'ValidationError') {
+    status = 400
+    code = 'VALIDATION_ERROR'
+  } else if (err.name === 'CastError') {
+    status = 400
+    code = 'INVALID_ID'
+    message = 'Invalid identifier.'
+  }
+
+  if (status >= 500) {
+    console.error('⚠️ Error handler:', err.stack || err.message)
+    if (process.env.NODE_ENV === 'production') message = 'Internal Server Error'
+  }
+
+  res.status(status).json({ success: false, code, message })
+})
+
+module.exports = app

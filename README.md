@@ -14,7 +14,7 @@ This project provides the complete backend for the VELoop Rewards Daily Streak S
 - Idempotent claims and concurrency safety
 
 **Frontend:** React + Vite + TypeScript + lucide-react
-- Already built and functional
+- Login/Register, streak overview and claim screens
 - Communicates with backend via REST API
 - Uses `VITE_API_URL` for base endpoint
 
@@ -22,7 +22,7 @@ This project provides the complete backend for the VELoop Rewards Daily Streak S
 
 ### Prerequisites
 - Node.js >= 18
-- MongoDB (local or Atlas)
+- MongoDB **replica set** (Atlas works out of the box; plain local `mongod` does not support transactions)
 - pnpm or npm
 
 ### Installation
@@ -36,13 +36,13 @@ npm install
 cd ../frontend
 pnpm install  # or npm install
 
-# 3. Set up environment variables
-cp .env.example .env
-# Edit .env with your config (MONGO_URI, JWT_SECRET, etc.)
+# 3. Set up environment variables (do this in BOTH folders)
+cd ../backend && cp .env.example .env   # then edit MONGO_URI, JWT_SECRET, etc.
+cd ../frontend && cp .env.example .env
 
 # 4. Seed the database
 cd ../backend
-npm run seed
+npm run seed   # optional — the server also auto-creates the streak config + 7 rewards on start
 # - Creates demo user: demo@veloop.test / Demo@1234
 # - Wallet starts with 120 VES for demo user
 # - Seeds StreakConfig and 7 StreakReward docs
@@ -54,7 +54,7 @@ npm run dev
 # 6. Start the frontend
 cd ../frontend
 npm run dev
-# Vite dev server on http://localhost:5173 (or configured port)
+# Vite dev server on http://localhost:3000
 ```
 
 ### Demo Credentials
@@ -158,10 +158,9 @@ ve_loop_rewards/
 │   ├── tests/         # Jest tests
 │   ├── .env.example
 │   └── package.json
-├── frontend/          # React + Vite (pre-built, do NOT modify)
-│   ├── components/
-│   ├── services/
-│   └── App Router
+├── frontend/          # React + Vite + TypeScript
+│   ├── index.html
+│   └── src/ (components, services)
 ├── docs/              # Documentation
 │   ├── API_DOCUMENTATION.md
 │   ├── DATABASE.md
@@ -183,5 +182,5 @@ npm run dev
 # Terminal 2 — Frontend  
 cd frontend
 npm run dev
-# -> http://localhost:5173
+# -> http://localhost:3000
 ```"# ve_loop_rewards" 

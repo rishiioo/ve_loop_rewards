@@ -1,23 +1,30 @@
+const crypto = require('crypto')
 const WalletTransaction = require('../models/WalletTransaction')
 
-/**
- * Create a wallet transaction record.
- * Used by wallet.service.credit() but also callable independently.
- */
-exports.createTransaction = async ({ userId, currency, type, amount, source, streakDay, referenceId, balanceBefore, balanceAfter, session }) => {
-  const transaction = await WalletTransaction.create({
-    transactionId: referenceId || `STREAK-${Date.now().toString(36).substr(2, 8).toUpperCase()}`,
-    userId,
-    currency,
-    type,
-    amount,
-    source,
-    streakDay,
-    referenceId: referenceId || `STREAK-${Date.now().toString(36).substr(2, 8).toUpperCase()}`,
-    balanceBefore,
-    balanceAfter,
-    status: 'COMPLETED',
-  })
+const newId = (prefix) => `${prefix}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`
+exports.newId = newId
 
+/**
+ * Create a wallet transaction record (optionally inside a MongoDB session).
+ */
+exports.createTransaction = async ({ transactionId = newId('txn'), userId, currency, type, amount, source, streakDay, referenceId, balanceBefore, balanceAfter, session }) => {
+  const [transaction] = await WalletTransaction.create(
+    [
+      {
+        transactionId,
+        userId,
+        currency,
+        type,
+        amount,
+        source,
+        streakDay,
+        referenceId: referenceId || newId('STREAK'),
+        balanceBefore,
+        balanceAfter,
+        status: 'COMPLETED',
+      },
+    ],
+    session ? { session } : undefined
+  )
   return transaction
 }

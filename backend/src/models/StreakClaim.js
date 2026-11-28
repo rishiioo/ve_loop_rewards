@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('mongoose')
 
 const streakClaimSchema = new mongoose.Schema(
   {
@@ -6,12 +6,9 @@ const streakClaimSchema = new mongoose.Schema(
     cycleId: { type: mongoose.Schema.Types.ObjectId, ref: 'StreakCycle', required: true },
     day: { type: Number, required: true },
     rewardId: { type: mongoose.Schema.Types.ObjectId, ref: 'StreakReward', required: true },
+    // NOTE: the field is called "rewardType" (a nested key literally named "type" confuses Mongoose)
     rewardSnapshot: {
-      type: {
-        type: String,
-        enum: ['VES', 'GIFT_CARD'],
-        required: true,
-      },
+      rewardType: { type: String, enum: ['VES', 'GIFT_CARD'], required: true },
       currency: { type: String, enum: ['VES', 'INR'], required: true },
       amount: { type: Number, required: true },
     },
@@ -23,10 +20,13 @@ const streakClaimSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
-// UNIQUE index on (userId, cycleId, day)
+// One claim per (user, cycle, day)
 streakClaimSchema.index({ userId: 1, cycleId: 1, day: 1 }, { unique: true })
 
-// Unique sparse index on (userId, idempotencyKey)
-streakClaimSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true, sparse: true })
+// One claim per (user, idempotencyKey) — only for docs that actually have a key
+streakClaimSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
+)
 
 module.exports = mongoose.model('StreakClaim', streakClaimSchema)

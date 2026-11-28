@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken')
+const { verifyToken } = require('../config/jwt')
 const User = require('../models/User')
 
 /**
@@ -13,7 +13,7 @@ exports.protect = async (req, res, next) => {
     // Get token from Authorization header
     if (
       req.headers.authorization &&
-      req.headers.authorization.startsWith('Bearer')
+      req.headers.authorization.startsWith('Bearer ')
     ) {
       token = req.headers.authorization.split(' ')[1]
     }
@@ -26,7 +26,7 @@ exports.protect = async (req, res, next) => {
     }
 
     // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-jwt-secret-key-change-in-production')
+    const decoded = verifyToken(token)
 
     // Attach user to request (excludes passwordHash)
     req.user = await User.findById(decoded.id).select('-passwordHash')

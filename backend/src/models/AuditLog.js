@@ -11,13 +11,9 @@ const AuditLogSchema = new mongoose.Schema({
     required: true,
   },
   details: {
-    type: Object,
+    type: mongoose.Schema.Types.Mixed,
     default: {},
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-})
+}, { timestamps: { createdAt: true, updatedAt: false } })
 
 module.exports = mongoose.model('AuditLog', AuditLogSchema)

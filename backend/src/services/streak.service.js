@@ -1,591 +1,400 @@
+const mongoose = require('mongoose')
 const clock = require('../utils/clock')
+const User = require('../models/User')
 const StreakConfig = require('../models/StreakConfig')
 const StreakCycle = require('../models/StreakCycle')
 const StreakReward = require('../models/StreakReward')
 const StreakClaim = require('../models/StreakClaim')
-const Wallet = require('../models/Wallet')
-const { getOrCreateWallet } = require('./wallet.service')
+const { getOrCreateWallet, credit } = require('./wallet.service')
+const { newId } = require('./transaction.service')
 const { log } = require('./audit.service')
+const { STREAK_CONFIG } = require('../config/defaults')
+
+const HOUR_MS = 60 * 60 * 1000
+
+function httpError(statusCode, code, message) {
+  const err = new Error(message)
+  err.statusCode = statusCode
+  err.code = code
+  return err
+}
+
+async function getConfig(session) {
+  const config = await StreakConfig.findOne({ active: true }).session(session || null).lean()
+  return config || STREAK_CONFIG
+}
 
 /**
- * Get the full streak state for a user.
+ * Make sure the user has exactly one ACTIVE cycle and apply the lazy missed-day reset.
+ *
+ *  - no cycle at all             -> create cycle #1
+ *  - last cycle COMPLETED        -> start next cycle (Day 1 only claimable once the 24h interval passed)
+ *  - ACTIVE cycle, window missed -> mark BROKEN, start a new cycle, resetNoticePending = true
+ *
+ * Safe to call concurrently: the partial unique index guarantees one ACTIVE cycle per user,
+ * and a lost race simply re-reads the winner's cycle.
+ */
+async function resolveCycle(userId, now, session) {
+  const opts = session ? { session } : undefined
+  let cycle = await StreakCycle.findOne({ userId, status: 'ACTIVE' }).session(session || null)
+
+  if (cycle) {
+    const windowMissed = cycle.lastClaimedAt && cycle.claimWindowEndsAt && now > cycle.claimWindowEndsAt
+    if (!windowMissed) return { cycle, wasReset: false }
+
+    // Streak broken — only the request that flips ACTIVE -> BROKEN creates the new cycle
+    const res = await StreakCycle.updateOne(
+      { _id: cycle._id, status: 'ACTIVE' },
+      { status: 'BROKEN', endedAt: now, resetNoticePending: true },
+      opts
+    )
+    if (res.modifiedCount === 1) {
+      const [fresh] = await StreakCycle.create(
+        [{ userId, cycleNumber: (cycle.cycleNumber || 0) + 1, status: 'ACTIVE', lastClaimedDay: 0, resetNoticePending: true, startedAt: now }],
+        opts
+      )
+      await log('STREAK_RESET', userId, { reason: 'Missed day detected', brokenCycleId: cycle._id, resetAt: now })
+      return { cycle: fresh, wasReset: true }
+    }
+    cycle = await StreakCycle.findOne({ userId, status: 'ACTIVE' }).session(session || null)
+    return { cycle, wasReset: Boolean(cycle && cycle.resetNoticePending) }
+  }
+
+  // No ACTIVE cycle: either brand-new user, or the previous cycle was COMPLETED
+  const last = await StreakCycle.findOne({ userId }).sort({ cycleNumber: -1 }).session(session || null).lean()
+  try {
+    const completed = last && last.status === 'COMPLETED'
+    const [fresh] = await StreakCycle.create(
+      [
+        {
+          userId,
+          cycleNumber: last ? last.cycleNumber + 1 : 1,
+          status: 'ACTIVE',
+          lastClaimedDay: 0,
+          startedAt: now,
+          // after a completed cycle, Day 1 of the next one respects the normal 24h interval
+          nextClaimAt: completed ? last.nextClaimAt : undefined,
+          claimWindowEndsAt: completed ? last.claimWindowEndsAt : undefined,
+        },
+      ],
+      opts
+    )
+    return { cycle: fresh, wasReset: false }
+  } catch (error) {
+    // lost the race against a concurrent request — use the cycle it created
+    if (error.code === 11000 && !session) {
+      cycle = await StreakCycle.findOne({ userId, status: 'ACTIVE' })
+      if (cycle) return { cycle, wasReset: Boolean(cycle.resetNoticePending) }
+    }
+    throw error
+  }
+}
+
+function canClaimNow(cycle, now) {
+  return !cycle.nextClaimAt || now >= cycle.nextClaimAt
+}
+
+function toRewardView(r) {
+  return {
+    day: r.day,
+    amount: r.amount,
+    currency: r.currency,
+    title: r.title,
+    subtitle: r.subtitle,
+    assetType: r.assetType,
+  }
+}
+
+/**
+ * Get the full streak state for a user (shape matches the frontend StreakData type).
  * Used by GET /api/daily-streak
  */
 exports.getStreakState = async (userId) => {
-  const user = await require('../models/User').findById(userId).lean()
+  const user = await User.findById(userId).lean()
   if (!user) return null
 
-  const cycle = await StreakCycle.findOne({ userId, status: 'ACTIVE' }).lean()
   const now = clock.now()
-  const rewardsConfig = await StreakReward.find({ active: true }).lean()
+  const config = await getConfig()
+  const rewardsConfig = await StreakReward.find({ active: true }).sort({ day: 1 }).lean()
 
-  // Defaults
-  let currentStreak = 0
-  let currentDay = 1
-  let canClaim = false
-  let nextClaimAt = null
-  let wasReset = false
-  let status = 'ACTIVE'
-  let totalRewards = rewardsConfig.length
+  const { cycle, wasReset } = await resolveCycle(userId, now)
 
-  // If no active cycle, create cycle #1
-  if (!cycle) {
-    // No cycle = brand new user, Day 1 is claimable immediately
-    currentStreak = 0
-    currentDay = 1
-    canClaim = true
-    status = 'ACTIVE'
-  } else {
-    const lastClaimedDay = cycle.lastClaimedDay || 0
-    const lastClaimedAt = cycle.lastClaimedAt
+  const totalDays = config.totalDays
+  const lastClaimedDay = cycle.lastClaimedDay || 0
+  const currentDay = Math.min(lastClaimedDay + 1, totalDays)
+  const canClaim = canClaimNow(cycle, now)
 
-    // --- Missed-day detection (lazy, evaluated on every GET/status/claim) ---
-    if (lastClaimedAt && now > (cycle.claimWindowEndsAt || 0)) {
-      // Streak is broken — mark cycle BROKEN
-      await StreakCycle.updateOne(
-        { _id: cycle._id, userId },
-        {
-          status: 'BROKEN',
-          endedAt: now,
-          resetNoticePending: true,
-        }
-      )
-      // Create a NEW ACTIVE cycle
-      await StreakCycle.create({
-        userId,
-        cycleNumber: (cycle.cycleNumber || 0) + 1,
-        status: 'ACTIVE',
-        lastClaimedDay: 0,
-        resetNoticePending: true,
-      })
-      // After reset: currentStreak = 0, Day 1 is TODAY (claimable)
-      wasReset = true
-      currentStreak = 0
-      currentDay = 1
-      canClaim = true
-      nextClaimAt = null
-      status = 'ACTIVE'
-      totalRewards = await StreakReward.countDocuments({ active: true })
-    } else {
-      // No reset — compute statuses from the existing cycle
-      currentStreak = lastClaimedDay // consecutive days claimed
-
-      // Determine nextClaimAt and currentDay
-      if (lastClaimedDay === 0) {
-        // Fresh cycle, Day 1 is claimable immediately
-        currentDay = 1
-        canClaim = true
-        nextClaimAt = null
-      } else {
-        // Has previous claim(s)
-        const config = await StreakConfig.findOne({ active: true }).lean()
-        const interval = config ? config.claimIntervalHours : 24
-
-        // Compute nextClaimAt if not already set
-        if (!cycle.nextClaimAt && lastClaimedAt) {
-          cycle.nextClaimAt = new Date(Date.parse(lastClaimedAt) + interval * 60 * 60 * 1000)
-          cycle.claimWindowEndsAt = new Date(Date.parse(cycle.nextClaimAt) + config.claimWindowHours * 60 * 60 * 1000)
-          await cycle.save()
-        }
-
-        currentDay = lastClaimedDay + 1
-
-        // Check eligibility
-        if (nextClaimAt === null || now >= nextClaimAt) {
-          canClaim = true
-        } else {
-          canClaim = false
-        }
-      }
-
-      status = 'ACTIVE'
-    }
+  const rewards = []
+  for (let day = 1; day <= totalDays; day++) {
+    const r = rewardsConfig.find((x) => x.day === day)
+    if (!r) continue
+    let status = 'LOCKED'
+    if (day <= lastClaimedDay) status = 'CLAIMED'
+    else if (day === currentDay && canClaim) status = 'TODAY'
+    rewards.push({
+      day,
+      status,
+      badge: r.badge || null,
+      isUltimate: Boolean(r.isUltimate),
+      reward: {
+        amount: r.amount,
+        currency: r.currency,
+        title: r.title,
+        subtitle: r.subtitle,
+        assetType: r.assetType,
+      },
+    })
   }
 
-  // Build the rewards array with proper statuses
-  const rewards = await buildRewardsArray(userId, currentDay, lastClaimedDay, wasReset, totalRewards, rewardsConfig, now)
-
-  // Build nextReward
-  const nextReward = rewardsConfig.length > 0 ? rewardsConfig.find(r => r.day === currentDay) : null
-
-  // Build ultimateReward (day 7 always)
-  const ultimateReward = rewardsConfig.find(r => r.day === 7) || {
-    day: 7, amount: 5, currency: 'INR', title: 'Ultimate Reward', subtitle: 'Amazon Gift Card', isUltimate: true, assetType: 'crown'
-  }
-
-  // Get wallet balance
+  const nextRewardDoc = rewardsConfig.find((x) => x.day === currentDay)
+  const ultimateDoc = rewardsConfig.find((x) => x.isUltimate) || rewardsConfig.find((x) => x.day === totalDays)
   const wallet = await getOrCreateWallet(userId)
 
   return {
-    success: true,
     serverTime: now.toISOString(),
     walletBalance: wallet.balances.VES,
+    wallet: { VES: wallet.balances.VES, INR: wallet.balances.INR },
     streak: {
-      currentStreak,
+      currentStreak: lastClaimedDay,
       currentDay,
-      totalRewards,
-      checkedIn: claimsInCycle,
+      checkedIn: lastClaimedDay,
+      totalRewards: totalDays,
       canClaim,
-      nextClaimAt: canClaim && nextClaimAt ? nextClaimAt : null, // null means claimable now
-      wasReset,
-      status,
+      // null means "claimable now"
+      nextClaimAt: canClaim || !cycle.nextClaimAt ? null : cycle.nextClaimAt.toISOString(),
+      wasReset: wasReset || Boolean(cycle.resetNoticePending),
+      status: cycle.status,
     },
-    nextReward: nextReward ? {
-      day: nextReward.day,
-      amount: nextReward.amount,
-      currency: nextReward.currency,
-      title: nextReward.title,
-    } : { day: currentDay, amount: 5, currency: 'VES', title: 'Daily Reward' },
-    ultimateReward,
+    nextReward: nextRewardDoc ? toRewardView(nextRewardDoc) : null,
+    ultimateReward: ultimateDoc ? toRewardView(ultimateDoc) : null,
     rewards,
   }
 }
 
 /**
- * Build the rewards array with statuses for each day 1..totalDays.
+ * Lightweight status for GET /api/daily-streak/status
  */
-async function buildRewardsArray(userId, currentDay, lastClaimedDay, wasReset, totalDays, rewardsConfig, now) {
-  const claimedDaysSet = new Set()
-  // Fetch all claims for this user
-  const claims = await StreakClaim.find({ userId }).lean()
-  claims.forEach(c => claimedDaysSet.add(c.day))
-
-  const rewards = []
-  for (let day = 1; day <= totalDays; day++) {
-    const rewardConfig = rewardsConfig.find(r => r.day === day) || { day, amount: 5, currency: 'VES', title: 'Daily Reward', subtitle: '5 VEs', assetType: 'coin', isUltimate: false }
-
-    let status
-    let badge = rewardConfig.badge
-    let isUltimate = Boolean(rewardConfig.isUltimate)
-
-    // Determine status based on rules
-    if (day <= lastClaimedDay) {
-      // Day already claimed
-      status = 'CLAIMED'
-    } else if (wasReset && day === 1) {
-      // After reset, Day 1 is TODAY (claimable)
-      status = 'TODAY'
-    } else if (day === currentDay && canClaim) {
-      // Current day and eligible (now past nextClaimAt)
-      status = 'TODAY'
-    } else if (day === currentDay && !canClaim) {
-      // Current day but not yet eligible (before nextClaimAt)
-      status = 'LOCKED'
-    } else if (day > lastClaimedDay + 1) {
-      // Skipped or too far ahead
-      status = 'LOCKED'
-    } else {
-      // day === lastClaimedDay + 1 and now >= nextClaimAt (fallthrough)
-      status = 'TODAY'
-    }
-
-    // Special override: if wasReset and day === 1, force TODAY
-    if (wasReset && day === 1) {
-      status = 'TODAY'
-    }
-
-    rewards.push({
-      day,
-      status,
-      badge: badge || null,
-      isUltimate,
-      reward: {
-        amount: rewardConfig.amount,
-        currency: rewardConfig.currency,
-        title: rewardConfig.title,
-        subtitle: rewardConfig.subtitle,
-        assetType: rewardConfig.assetType,
-      },
-    })
+exports.getStatus = async (userId) => {
+  const now = clock.now()
+  const config = await getConfig()
+  const { cycle, wasReset } = await resolveCycle(userId, now)
+  const canClaim = canClaimNow(cycle, now)
+  return {
+    serverTime: now.toISOString(),
+    streak: {
+      currentStreak: cycle.lastClaimedDay || 0,
+      currentDay: Math.min((cycle.lastClaimedDay || 0) + 1, config.totalDays),
+      canClaim,
+      nextClaimAt: canClaim || !cycle.nextClaimAt ? null : cycle.nextClaimAt.toISOString(),
+      status: cycle.status,
+      wasReset: wasReset || Boolean(cycle.resetNoticePending),
+    },
   }
-  return rewards
 }
 
 /**
- * Calculate the current claimable day.
- * Used internally and by status endpoint.
+ * Calculate the current claimable day (kept for backwards compatibility).
  */
 exports.calculateCurrentDay = async (userId) => {
-  const cycle = await StreakCycle.findOne({ userId, status: 'ACTIVE' }).lean()
-  const now = clock.now()
-
-  if (!cycle) {
-    return { currentDay: 1, canClaim: true, nextClaimAt: null, wasReset: false }
-  }
-
-  const lastClaimedDay = cycle.lastClaimedDay || 0
-  const lastClaimedAt = cycle.lastClaimedAt
-  const claimWindowEndsAt = cycle.claimWindowEndsAt
-
-  // Missed-day detection
-  if (lastClaimedAt && now > (claimWindowEndsAt || 0)) {
-    // Reset the streak
-    await StreakCycle.updateOne(
-      { _id: cycle._id },
-      { status: 'BROKEN', endedAt: now, resetNoticePending: true }
-    )
-    // Create new cycle
-    await StreakCycle.create({
-      userId,
-      cycleNumber: (cycle.cycleNumber || 0) + 1,
-      status: 'ACTIVE',
-      lastClaimedDay: 0,
-      resetNoticePending: true,
-    })
-    return { currentDay: 1, canClaim: true, nextClaimAt: null, wasReset: true }
-  }
-
-  // No reset
-  if (lastClaimedDay === 0) {
-    return { currentDay: 1, canClaim: true, nextClaimAt: null, wasReset: false }
-  }
-
-  // Has previous claims
-  if (!cycle.nextClaimAt && lastClaimedAt) {
-    const config = await StreakConfig.findOne({ active: true }).lean()
-    const interval = config ? config.claimIntervalHours : 24
-    cycle.nextClaimAt = new Date(Date.parse(lastClaimedAt) + interval * 60 * 60 * 1000)
-    cycle.claimWindowEndsAt = new Date(Date.parse(cycle.nextClaimAt) + config.claimWindowHours * 60 * 60 * 1000)
-    await cycle.save()
-  }
-
-  const nextClaimAt = cycle.nextClaimAt
-  const isEligible = nextClaimAt === null || now >= nextClaimAt
-
+  const status = await exports.getStatus(userId)
   return {
-    currentDay: lastClaimedDay + 1,
-    canClaim: isEligible,
-    nextClaimAt: isEligible ? null : nextClaimAt,
-    wasReset: false,
+    currentDay: status.streak.currentDay,
+    canClaim: status.streak.canClaim,
+    nextClaimAt: status.streak.nextClaimAt,
+    wasReset: status.streak.wasReset,
   }
 }
 
 /**
- * Check eligibility for claiming a reward.
- * Used before the claim transaction.
+ * Check eligibility for claiming `day` (read-only helper, the claim transaction re-checks everything).
  */
 exports.checkEligibility = async (userId, day) => {
-  const cycle = await StreakCycle.findOne({ userId, status: 'ACTIVE' }).lean()
-  if (!cycle) return { eligible: false, reason: 'NO_ACTIVE_CYCLE' }
-
-  const lastClaimedDay = cycle.lastClaimedDay || 0
   const now = clock.now()
+  const config = await getConfig()
+  const { cycle } = await resolveCycle(userId, now)
 
-  // Rule: previous-day validation — can only claim day D if lastClaimedDay == D-1
-  if (lastClaimedDay !== day - 1) {
-    return { eligible: false, reason: 'INVALID_DAY', message: `Cannot claim Day ${day}. Previous day ${lastClaimedDay + 1} must be claimed first.` }
+  const expectedDay = (cycle.lastClaimedDay || 0) + 1
+  if (day !== expectedDay) {
+    return { eligible: false, reason: 'INVALID_DAY', message: `Cannot claim Day ${day}. Day ${expectedDay} must be claimed next.` }
   }
-
-  // Rule: cycle must be ACTIVE
   if (cycle.status !== 'ACTIVE') {
     return { eligible: false, reason: 'CYCLE_NOT_ACTIVE', message: `Current cycle is ${cycle.status}` }
   }
-
-  // Rule: now >= nextClaimAt
-  if (cycle.nextClaimAt && now < cycle.nextClaimAt) {
+  if (!canClaimNow(cycle, now)) {
     return { eligible: false, reason: 'NOT_YET_AVAILABLE', message: 'Your next reward is not available yet.' }
   }
-
-  // Rule: day <= totalDays
-  const config = await StreakConfig.findOne({ active: true }).lean()
-  const totalDays = config ? config.totalDays : 7
-  if (day > totalDays) {
-    return { eligible: false, reason: 'DAY_EXCEEDS_TOTAL', message: `Day ${day} exceeds total days ${totalDays}` }
+  if (day > config.totalDays) {
+    return { eligible: false, reason: 'DAY_EXCEEDS_TOTAL', message: `Day ${day} exceeds total days ${config.totalDays}` }
   }
-
-  // Rule: reward config exists and active
   const reward = await StreakReward.findOne({ day, active: true }).lean()
   if (!reward) {
     return { eligible: false, reason: 'REWARD_NOT_FOUND', message: `No reward configured for Day ${day}` }
   }
-
   return { eligible: true }
 }
 
 /**
- * Claim a reward — the full transaction.
- * POST /api/daily-streak/claim
- * Wraps everything in ONE MongoDB transaction.
+ * Claim a reward — the full transaction (POST /api/daily-streak/claim).
+ *
+ * The server always derives the day (lastClaimedDay + 1). A client-sent `day` is only a hint:
+ * if it differs, the request is rejected with 409 INVALID_DAY (or STREAK_RESET if the streak
+ * has just been reset because a day was missed).
  */
-exports.claimReward = async (userId, day, opts = {}) => {
+exports.claimReward = async (userId, clientDay, opts = {}) => {
+  const { ip = '0.0.0.0', userAgent = '', requestId = `${userId}-${Date.now()}`, idempotencyKey } = opts
+
+  // Audit the request OUTSIDE the transaction so it survives rollbacks
+  await log('STREAK_CLAIM_REQUEST', userId, { requestedDay: clientDay, ip, userAgent, requestId, idempotencyKey })
+
+  // Idempotent replay: same key => no second credit, same (current) state
+  if (idempotencyKey) {
+    const existing = await StreakClaim.findOne({ userId, idempotencyKey }).lean()
+    if (existing) {
+      const state = await exports.getStreakState(userId)
+      state.idempotent = true
+      state.claimSummary = { day: existing.day, transactionId: existing.transactionId, idempotent: true }
+      return state
+    }
+  }
+
   const session = await mongoose.startSession()
-  session.startTransaction()
+  let summary = null
 
   try {
-    // (a) Audit STREAK_CLAIM_REQUEST — outside the txn so it persists even on failure
-    const userAgent = opts.userAgent || ''
-    const ip = opts.ip || '0.0.0.0'
-    const requestId = opts.requestId || `${userId}-${Date.now()}`
-    await log('AUTH', userId, { event: 'STREAK_CLAIM_REQUEST', requestedDay: day, ip, userAgent, requestId }, session)
+    await session.withTransaction(async () => {
+      summary = null
+      const now = clock.now()
+      const config = await getConfig(session)
 
-    // (b) Run missed-day check (may reset)
-    // For new users with no cycle, create cycle #1 immediately
-    let cycle = await StreakCycle.findOne({ userId, status: 'ACTIVE' }).session(session)
+      // (b) lazy missed-day check (may reset)
+      const { cycle, wasReset } = await resolveCycle(userId, now, session)
 
-    if (!cycle) {
-      // New user — create cycle #1 (lastClaimedDay 0, Day 1 claimable immediately)
-      cycle = await StreakCycle.create({
-        userId,
-        cycleNumber: 1,
-        status: 'ACTIVE',
-        lastClaimedDay: 0,
+      // (c) server-derived day
+      const effectiveDay = (cycle.lastClaimedDay || 0) + 1
+
+      if (clientDay != null && Number(clientDay) !== effectiveDay) {
+        if (wasReset) {
+          // keep the reset (commit) but tell the client the streak restarted
+          summary = { rejected: httpError(409, 'STREAK_RESET', 'Your streak has been reset. Start again from Day 1.') }
+          return
+        }
+        throw httpError(409, 'INVALID_DAY', `Cannot claim Day ${clientDay}. Day ${effectiveDay} must be claimed next.`)
+      }
+
+      // (d) validations
+      if (effectiveDay > config.totalDays) throw httpError(409, 'DAY_EXCEEDS_TOTAL', 'All days of this cycle are already claimed.')
+      if (!canClaimNow(cycle, now)) throw httpError(409, 'NOT_YET_AVAILABLE', 'Your next reward is not available yet.')
+
+      const reward = await StreakReward.findOne({ day: effectiveDay, active: true }).session(session).lean()
+      if (!reward) throw httpError(409, 'REWARD_NOT_FOUND', `No reward configured for Day ${effectiveDay}`)
+
+      // (e) ATOMIC GUARD on the cycle — only one concurrent request can move lastClaimedDay forward
+      const nextClaimAt = new Date(now.getTime() + config.claimIntervalHours * HOUR_MS)
+      const update = {
+        lastClaimedDay: effectiveDay,
+        lastClaimedAt: now,
+        nextClaimAt,
+        claimWindowEndsAt: new Date(nextClaimAt.getTime() + config.claimWindowHours * HOUR_MS),
         resetNoticePending: false,
-      }, { session })
-    }
+        $inc: { version: 1 },
+      }
+      if (effectiveDay === config.totalDays) {
+        update.status = 'COMPLETED'
+        update.endedAt = now
+      }
 
-    const now = clock.now()
+      const updatedCycle = await StreakCycle.findOneAndUpdate(
+        { _id: cycle._id, userId, status: 'ACTIVE', lastClaimedDay: effectiveDay - 1 },
+        update,
+        { new: true, session }
+      )
+      if (!updatedCycle) throw httpError(409, 'ALREADY_CLAIMED', 'This reward has already been claimed.')
 
-    let wasReset = false
-    if (cycle.lastClaimedAt && now > (cycle.claimWindowEndsAt || 0)) {
-      // Streak is broken — mark cycle BROKEN
-      await StreakCycle.updateOne(
-        { _id: cycle._id, status: 'ACTIVE' },
-        { status: 'BROKEN', endedAt: now, resetNoticePending: true },
+      // (f) StreakClaim FIRST — its unique indexes (user+cycle+day, user+idempotencyKey) stop duplicates
+      // before any money moves, even if a retry/crash happens outside a transaction
+      const transactionId = newId('txn')
+      await StreakClaim.create(
+        [
+          {
+            userId,
+            cycleId: updatedCycle._id,
+            day: effectiveDay,
+            rewardId: reward._id,
+            rewardSnapshot: { rewardType: reward.rewardType, currency: reward.currency, amount: reward.amount },
+            status: 'SUCCESS',
+            claimedAt: now,
+            transactionId,
+            idempotencyKey: idempotencyKey || undefined,
+          },
+        ],
         { session }
       )
-      // Create a NEW ACTIVE cycle
-      await StreakCycle.create({
+
+      // (g) credit wallet (+ WalletTransaction) from the DB reward — never from client input
+      await credit({
         userId,
-        cycleNumber: (cycle.cycleNumber || 0) + 1,
-        status: 'ACTIVE',
-        lastClaimedDay: 0,
-        resetNoticePending: true,
-      }, { session })
-      wasReset = true
-    }
-
-    // (c) Derive day = lastClaimedDay + 1; compare with client-sent day
-    // The server-derived day takes precedence; client-sent day is only a hint
-    let effectiveDay = day
-    if (!cycle) {
-      // No active cycle -> Day 1
-      effectiveDay = 1
-    } else {
-      const lastClaimedDay = cycle.lastClaimedDay || 0
-      if (lastClaimedDay === 0) {
-        effectiveDay = 1
-      } else {
-        // Server-derived: day = lastClaimedDay + 1
-        // If client sends a different day, we still use the server-derived one
-        // but we validate: previous-day check will reject if client day != server day
-        effectiveDay = lastClaimedDay + 1
-      }
-    }
-
-    // (d) Validate: user active, cycle ACTIVE, now >= nextClaimAt, day <= totalDays, reward config exists and active
-    const eligibility = await exports.checkEligibility(userId, effectiveDay)
-    if (!eligibility.eligible) {
-      // If missed-day reset just happened, the effective day may have changed
-      // Re-check with the new state
-      if (wasReset) {
-        const recheck = await exports.checkEligibility(userId, 1) // Day 1 after reset
-        if (!recheck.eligible) {
-          await session.abortTransaction()
-          session.endSession()
-          return { success: false, code: 'STREAK_RESET', message: 'Your streak has been reset. Start again from Day 1.' }
-        }
-        effectiveDay = 1
-        eligibility.recheck = recheck
-      } else {
-        await session.abortTransaction()
-        session.endSession()
-        const err = new Error(eligibility.message || 'Validation error')
-        err.code = eligibility.reason || 'VALIDATION_ERROR'
-        err.statusCode = 409
-        throw err
-      }
-    }
-
-    // (e) ATOMIC GUARD: findOneAndUpdate on StreakCycle
-    // Filter: {_id, userId, status:'ACTIVE', lastClaimedDay: day-1}
-    // Update: set lastClaimedDay=day, lastClaimedAt=now, nextClaimAt, claimWindowEndsAt
-    // If day==totalDays, also set status COMPLETED
-    const config = await StreakConfig.findOne({ active: true }).lean()
-    const totalDays = config ? config.totalDays : 7
-
-    const updatePayload = {
-      lastClaimedDay: effectiveDay,
-      lastClaimedAt: now,
-    }
-
-    // Set nextClaimAt and claimWindowEndsAt
-    const newNextClaimAt = new Date(Date.now() + (config ? config.claimIntervalHours : 24) * 60 * 60 * 1000)
-    updatePayload.nextClaimAt = newNextClaimAt
-    updatePayload.claimWindowEndsAt = new Date(Date.parse(newNextClaimAt) + (config ? config.claimWindowHours : 24) * 60 * 60 * 1000)
-
-    // If claiming the last day, mark cycle COMPLETED
-    if (effectiveDay === totalDays) {
-      updatePayload.status = 'COMPLETED'
-      updatePayload.endedAt = now
-    }
-
-    const updatedCycle = await StreakCycle.findOneAndUpdate(
-      { _id: cycle ? cycle._id : new mongoose.Types.ObjectId(), userId, status: 'ACTIVE', lastClaimedDay: effectiveDay - 1 },
-      updatePayload,
-      { new: true, session }
-    )
-
-    if (!updatedCycle) {
-      // Another request already won — concurrent claim
-      await session.abortTransaction()
-      session.endSession()
-      const err = new Error('ALREADY_CLAIMED')
-      err.code = 'ALREADY_CLAIMED'
-      err.statusCode = 409
-      throw err
-    }
-
-    // (f) Insert StreakClaim (unique index userId+cycleId+day also protects us)
-    const reward = await StreakReward.findOne({ day: effectiveDay, active: true }).lean()
-    const claim = await StreakClaim.create([
-      {
-        userId,
-        cycleId: updatedCycle._id,
-        day: effectiveDay,
-        rewardId: reward._id,
-        rewardSnapshot: {
-          type: reward.rewardType,
-          currency: reward.currency,
-          amount: reward.amount,
-        },
-        status: 'SUCCESS',
-        transactionId: null, // will be set after wallet credit
-        idempotencyKey: opts.idempotencyKey,
-      }
-    ], { session })[0]
-
-    // (g) Credit the wallet for the reward currency using atomic $inc
-    const wallet = await getOrCreateWallet(userId, session)
-    const amount = reward.amount
-    const currency = reward.currency
-
-    // Atomic wallet update
-    const updateResult = await Wallet.findByIdAndUpdate(
-      wallet._id,
-      { $inc: { [currency]: amount } },
-      { new: true, session }
-    )
-
-    // Insert WalletTransaction
-    const referenceId = `STREAK-${Math.random().toString(36).substr(2, 8).toUpperCase()}`
-    const transactionId = `txn-${claim._id}-${Date.now()}`
-    const balanceBefore = updateResult.balances[currency] - amount
-    const balanceAfter = updateResult.balances[currency]
-
-    await require('../models/WalletTransaction').create([
-      {
-        transactionId,
-        userId,
-        currency,
-        type: 'CREDIT',
-        amount,
+        currency: reward.currency,
+        amount: reward.amount,
         source: 'DAILY_STREAK',
         streakDay: effectiveDay,
-        referenceId,
-        balanceBefore,
-        balanceAfter,
-        status: 'COMPLETED',
+        transactionId,
+        session,
+      })
+
+      summary = {
+        day: effectiveDay,
+        reward: reward.title,
+        rewardAmount: reward.amount,
+        rewardCurrency: reward.currency,
+        transactionId,
+        wasReset,
       }
-    ], { session })
-
-    // Set transactionId on the claim
-    claim.transactionId = transactionId
-    await claim.save({ session })
-
-    // (h) Commit
-    await session.commitTransaction()
-    session.endSession()
-
-    // Write AuditLog STREAK_CLAIM_SUCCESS
-    await log('STREAK_CLAIM_SUCCESS', userId, {
-      event: 'STREAK_CLAIM_SUCCESS',
-      requestedDay: effectiveDay,
-      reward: reward.title,
-      rewardAmount: reward.amount,
-      rewardCurrency: reward.currency,
-      transactionId,
-    }, session)
-
-    // Return full state
-    const state = await exports.getStreakState(userId)
-    state.claimSummary = {
-      day: effectiveDay,
-      reward: reward.title,
-      rewardAmount: reward.amount,
-      rewardCurrency: reward.currency,
-      transactionId,
-      wasReset,
-    }
-    return state
+    })
   } catch (error) {
-    // Abort transaction on error
-    try { await session.abortTransaction() } catch (_) {}
-    session.endSession()
-
-    // Error handling — never leak MongoServerError details
     if (error.code === 11000) {
-      // Duplicate key — E11000 from unique index
-      const err = new Error('This reward has already been claimed.')
-      err.code = 'ALREADY_CLAIMED'
-      err.statusCode = 409
-      throw err
+      throw httpError(409, 'ALREADY_CLAIMED', 'This reward has already been claimed.')
     }
-
-    if (error.statusCode) {
-      throw error
-    }
-
-    const err = new Error('Unable to process your reward. Please try again.')
-    err.code = 'SERVER_ERROR'
-    err.statusCode = 500
-    throw err
+    if (error.statusCode) throw error
+    console.error('Claim failed:', error)
+    throw httpError(500, 'SERVER_ERROR', 'Unable to process your reward. Please try again.')
+  } finally {
+    await session.endSession()
   }
-}
 
-/**
- * Reset streak (called after missed-day detection).
- * Creates a new active cycle starting from Day 1.
- */
-exports.resetStreak = async (userId) => {
-  const session = await mongoose.startSession()
-  session.startTransaction()
+  if (summary && summary.rejected) throw summary.rejected
 
-  try {
-    // Mark current cycle BROKEN
-    await StreakCycle.updateOne(
-      { userId, status: 'ACTIVE' },
-      { status: 'BROKEN', endedAt: clock.now(), resetNoticePending: true },
-      { session }
-    )
+  // Audit success AFTER commit (and without the finished session)
+  await log('STREAK_CLAIM_SUCCESS', userId, { ...summary, requestId })
 
-    // Create new ACTIVE cycle
-    await StreakCycle.create({
-      userId,
-      cycleNumber: 1,
-      status: 'ACTIVE',
-      lastClaimedDay: 0,
-      resetNoticePending: true,
-    }, { session })
-
-    await session.commitTransaction()
-    session.endSession()
-
-    // Audit log
-    const user = await require('../models/User').findById(userId).lean()
-    await log('STREAK_RESET', userId, { reason: 'Missed day detected', resetAt: clock.now() }, session)
-
-    return { success: true, wasReset: true }
-  } catch (error) {
-    try { await session.abortTransaction() } catch (_) {}
-    session.endSession()
-    throw error
-  }
-}
-
-/**
- * Build client view response — matches the StreakData frontend type exactly.
- */
-exports.buildClientView = async (userId) => {
   const state = await exports.getStreakState(userId)
+  state.claimSummary = summary
   return state
 }
+
+/**
+ * Force a reset of the active cycle (admin/dev helper).
+ */
+exports.resetStreak = async (userId) => {
+  const now = clock.now()
+  const active = await StreakCycle.findOne({ userId, status: 'ACTIVE' })
+  const last = active || (await StreakCycle.findOne({ userId }).sort({ cycleNumber: -1 }))
+
+  if (active) {
+    await StreakCycle.updateOne({ _id: active._id, status: 'ACTIVE' }, { status: 'BROKEN', endedAt: now, resetNoticePending: true })
+  }
+  await StreakCycle.create({
+    userId,
+    cycleNumber: last ? last.cycleNumber + 1 : 1,
+    status: 'ACTIVE',
+    lastClaimedDay: 0,
+    resetNoticePending: true,
+    startedAt: now,
+  })
+  await log('STREAK_RESET', userId, { reason: 'Manual reset', resetAt: now })
+  return { success: true, wasReset: true }
+}
+
+/**
+ * Client view — matches the StreakData frontend type.
+ */
+exports.buildClientView = async (userId) => exports.getStreakState(userId)

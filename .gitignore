@@ -1,9 +1,15 @@
-# See https://help.github.com/articles/ignoring-files/
-# Default global gitignore supports
+# Dependencies
 node_modules/
+
+# Secrets
 .env
-*.env.local
+.env.*
+!.env.example
 *.pem
 *.key
-**/seed.js
-**/tests/**
+
+# Build output / logs
+dist/
+build/
+*.log
+.DS_Store

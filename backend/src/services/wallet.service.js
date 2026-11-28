@@ -1,57 +1,53 @@
 const Wallet = require('../models/Wallet')
-const WalletTransaction = require('../models/WalletTransaction')
+const { createTransaction } = require('./transaction.service')
 
 /**
  * Get or create wallet for a user.
- * New users start from env DEFAULT_START_BALANCE default 0.
+ * New users start from env DEFAULT_START_BALANCE (default 0).
  */
 exports.getOrCreateWallet = async (userId, session) => {
-  let wallet = await Wallet.findOne({ userId }).session(session)
+  let wallet = await Wallet.findOne({ userId }).session(session || null)
   if (!wallet) {
     const defaultBalance = Number(process.env.DEFAULT_START_BALANCE || 0)
-    wallet = await Wallet.create([
-      {
-        userId,
-        balances: { VES: defaultBalance, INR: 0 },
-      }
-    ], { session })[0]
+    const created = await Wallet.create(
+      [{ userId, balances: { VES: defaultBalance, INR: 0 } }],
+      session ? { session } : undefined
+    )
+    wallet = created[0]
   }
   return wallet
 }
 
 /**
- * Credit wallet atomically.
- * Updates balance and returns the new balance + balanceBefore.
+ * Credit wallet atomically with $inc and write a WalletTransaction.
  */
-exports.credit = async ({ userId, currency, amount, source, streakDay, session }) => {
+exports.credit = async ({ userId, currency, amount, source, streakDay, transactionId: presetId, session }) => {
+  if (!['VES', 'INR'].includes(currency)) throw new Error(`Unsupported currency: ${currency}`)
+
+  // make sure a wallet exists, then increment the right nested balance field
+  await exports.getOrCreateWallet(userId, session)
+
   const wallet = await Wallet.findOneAndUpdate(
     { userId },
-      { $inc: { [currency]: amount } },
+    { $inc: { [`balances.${currency}`]: amount } },
     { new: true, session }
   )
 
-  const balanceBefore = wallet.balances[currency] - amount
   const balanceAfter = wallet.balances[currency]
+  const balanceBefore = balanceAfter - amount
 
-  // Insert WalletTransaction
-  const referenceId = `STREAK-${Math.random().toString(36).substr(2, 8).toUpperCase()}`
-  const transactionId = `txn-${Date.now()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`
+  const transaction = await createTransaction({
+    transactionId: presetId,
+    userId,
+    currency,
+    type: 'CREDIT',
+    amount,
+    source,
+    streakDay,
+    balanceBefore,
+    balanceAfter,
+    session,
+  })
 
-  await WalletTransaction.create([
-    {
-      transactionId,
-      userId,
-      currency,
-      type: 'CREDIT',
-      amount,
-      source,
-      streakDay,
-      referenceId,
-      balanceBefore,
-      balanceAfter,
-      status: 'COMPLETED',
-    }
-  ], { session })
-
-  return { wallet, balanceBefore, balanceAfter, transactionId }
+  return { wallet, balanceBefore, balanceAfter, transactionId: transaction.transactionId }
 }

@@ -51,15 +51,10 @@ const walletTransactionSchema = new mongoose.Schema(
       enum: ['PENDING', 'COMPLETED', 'FAILED'],
       default: 'COMPLETED',
     },
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
   },
   { timestamps: true }
 )
 
-// Unique index on transactionId
-walletTransactionSchema.index({ transactionId: 1 }, { unique: true })
+walletTransactionSchema.index({ userId: 1, createdAt: -1 })
 
 module.exports = mongoose.model('WalletTransaction', walletTransactionSchema)

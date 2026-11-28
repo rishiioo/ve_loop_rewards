@@ -1,35 +1,37 @@
 const express = require('express')
+const rateLimit = require('express-rate-limit')
 const router = express.Router()
-const {
-  getStreakState,
-  calculateCurrentDay,
-  checkEligibility,
-  claimReward,
-  resetStreak,
-  buildClientView,
-} = require('../services/streak.service')
+
+const { buildClientView, getStatus, claimReward } = require('../services/streak.service')
 const { protect } = require('../middleware/auth')
-const { log } = require('../services/audit.service')
-const mongoose = require('mongoose')
+const { claimValidate } = require('../validators/user.validator')
+const StreakCycle = require('../models/StreakCycle')
+const StreakClaim = require('../models/StreakClaim')
+
+// Extra limiter just for claiming
+const claimLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req.user ? String(req.user._id) : req.ip),
+  message: { success: false, code: 'RATE_LIMITED', message: 'Too many claim attempts. Please slow down.' },
+})
 
 /**
  * GET /api/daily-streak
- * Full state response matching the frontend StreakData type exactly.
+ * Full state response matching the frontend StreakData type.
  */
 router.get('/', protect, async (req, res, next) => {
   try {
-    const userId = req.user._id
-    const state = await buildClientView(userId)
+    const state = await buildClientView(req.user._id)
     if (!state) {
       const err = new Error('User not found')
       err.code = 'USER_NOT_FOUND'
       err.statusCode = 404
       return next(err)
     }
-    res.json({
-      success: true,
-      data: state,
-    })
+    res.json({ success: true, data: state })
   } catch (error) {
     next(error)
   }
@@ -41,33 +43,7 @@ router.get('/', protect, async (req, res, next) => {
  */
 router.get('/status', protect, async (req, res, next) => {
   try {
-    const userId = req.user._id
-    const currentDayInfo = await calculateCurrentDay(userId)
-    const now = clock.now()
-
-    // We need the full cycle info for status
-    const cycle = await require('../models/StreakCycle').findOne({ userId, status: 'ACTIVE' }).lean()
-
-    const lastClaimedDay = cycle ? cycle.lastClaimedDay : 0
-    const wasReset = currentDayInfo.wasReset
-
-    // Build lightweight response
-    const response = {
-      serverTime: now.toISOString(),
-      streak: {
-        currentStreak: lastClaimedDay,
-        currentDay: currentDayInfo.currentDay,
-        canClaim: currentDayInfo.canClaim,
-        nextClaimAt: currentDayInfo.nextClaimAt,
-        status: cycle ? (cycle.status || 'ACTIVE') : 'ACTIVE',
-        wasReset,
-      },
-    }
-
-    res.json({
-      success: true,
-      data: response,
-    })
+    res.json({ success: true, data: await getStatus(req.user._id) })
   } catch (error) {
     next(error)
   }
@@ -75,36 +51,19 @@ router.get('/status', protect, async (req, res, next) => {
 
 /**
  * POST /api/daily-streak/claim
- * JWT required, rate-limited
- * Full claim transaction.
+ * Optional body: { day, idempotencyKey } — optional header: Idempotency-Key
+ * The server derives the day; amounts/currencies from the client are ignored.
  */
-router.post('/claim', protect, async (req, res, next) => {
+router.post('/claim', protect, claimLimiter, claimValidate, async (req, res, next) => {
   try {
     const userId = req.user._id
-    const day = req.body.day // client may send day, but server derives it
-    const ip = req.ip || '0.0.0.0'
-    const userAgent = req.get('User-Agent') || ''
-    const requestId = req.headers['x-request-id'] || `${userId}-${Date.now()}`
-
-    // Rate limit: claim endpoint is already limited by express-rate-limit globally
-    // But we can add specific logging here
-
-    // Attempt the claim transaction
-    const result = await claimReward(userId, day, { ip, userAgent, requestId })
-
-    if (result.success === false) {
-      // Handle known error codes
-      const err = new Error(result.message || 'Validation error')
-      err.code = result.code || 'VALIDATION_ERROR'
-      err.statusCode = result.statusCode || 409
-      return next(err)
-    }
-
-    // Success — return full state
-    res.json({
-      success: true,
-      data: result,
+    const result = await claimReward(userId, req.body.day, {
+      ip: req.ip || '0.0.0.0',
+      userAgent: req.get('User-Agent') || '',
+      requestId: req.headers['x-request-id'] || `${userId}-${Date.now()}`,
+      idempotencyKey: req.get('Idempotency-Key') || req.body.idempotencyKey || undefined,
     })
+    res.json({ success: true, data: result })
   } catch (error) {
     next(error)
   }
@@ -112,55 +71,52 @@ router.post('/claim', protect, async (req, res, next) => {
 
 /**
  * GET /api/daily-streak/history
- * Paginated claims with reward + transaction info
+ * Paginated claims with reward info
  */
 router.get('/history', protect, async (req, res, next) => {
   try {
     const userId = req.user._id
-    const page = parseInt(req.query.page) || 1
-    const limit = parseInt(req.query.limit) || 20
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1)
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100)
     const skip = (page - 1) * limit
 
-    const claims = await require('../models/StreakClaim')
-      .find({ userId })
-      .populate('rewardId', 'day rewardType currency amount title subtitle assetType badge isUltimate')
-      .populate('cycleId', 'cycleNumber status lastClaimedDay')
-      .sort({ claimedAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean()
+    const [claims, total] = await Promise.all([
+      StreakClaim.find({ userId })
+        .populate('rewardId', 'day rewardType currency amount title subtitle assetType badge isUltimate')
+        .populate('cycleId', 'cycleNumber status lastClaimedDay')
+        .sort({ claimedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      StreakClaim.countDocuments({ userId }),
+    ])
 
-    const total = await require('../models/StreakClaim').countDocuments({ userId })
-
-    // Transform claims for response
-    const transformed = claims.map(c => ({
-      claimId: c.claimId,
-      day: c.day,
-      reward: {
-        day: c.rewardId.day,
-        amount: c.rewardId.amount,
-        currency: c.rewardId.currency,
-        title: c.rewardId.title,
-        subtitle: c.rewardId.subtitle,
-        assetType: c.rewardId.assetType,
-        badge: c.rewardId.badge,
-        isUltimate: Boolean(c.rewardId.isUltimate),
-      },
-      status: c.status,
-      claimedAt: c.claimedAt,
-      transactionId: c.transactionId,
-      idempotencyKey: c.idempotencyKey,
-    }))
+    const transformed = claims.map((c) => {
+      const r = c.rewardId || {}
+      return {
+        claimId: c._id,
+        day: c.day,
+        cycleNumber: c.cycleId ? c.cycleId.cycleNumber : undefined,
+        reward: {
+          day: r.day,
+          amount: c.rewardSnapshot ? c.rewardSnapshot.amount : r.amount,
+          currency: c.rewardSnapshot ? c.rewardSnapshot.currency : r.currency,
+          title: r.title,
+          subtitle: r.subtitle,
+          assetType: r.assetType,
+          badge: r.badge || null,
+          isUltimate: Boolean(r.isUltimate),
+        },
+        status: c.status,
+        claimedAt: c.claimedAt,
+        transactionId: c.transactionId,
+        idempotencyKey: c.idempotencyKey || null,
+      }
+    })
 
     res.json({
       success: true,
-      data: {
-        claims: transformed,
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit),
-      },
+      data: { claims: transformed, page, limit, total, pages: Math.ceil(total / limit) },
     })
   } catch (error) {
     next(error)
@@ -169,51 +125,12 @@ router.get('/history', protect, async (req, res, next) => {
 
 /**
  * POST /api/daily-streak/ack-reset
- * Clears resetNoticePending (so wasReset stops being true after user acknowledges)
+ * Clears resetNoticePending (so wasReset stops being true after the user acknowledges)
  */
 router.post('/ack-reset', protect, async (req, res, next) => {
   try {
-    const userId = req.user._id
-
-    // Find the active cycle and clear resetNoticePending
-    await require('../models/StreakCycle').updateOne(
-      { userId, status: 'ACTIVE' },
-      { resetNoticePending: false },
-    )
-
-    // Also update wasReset in the response on next fetch
-    res.json({
-      success: true,
-      data: { resetAcknowledged: true },
-    })
-  } catch (error) {
-    next(error)
-  }
-})
-
-/**
- * GET /api/wallet
- */
-router.get('/wallet', protect, async (req, res, next) => {
-  try {
-    const userId = req.user._id
-    const WalletModel = require('../models/Wallet')
-    const wallet = await WalletModel.findOne({ userId }).lean()
-
-    if (!wallet) {
-      const err = new Error('Wallet not found')
-      err.code = 'WALLET_NOT_FOUND'
-      err.statusCode = 404
-      return next(err)
-    }
-
-    res.json({
-      success: true,
-      data: {
-        VES: wallet.balances.VES,
-        INR: wallet.balances.INR,
-      },
-    })
+    await StreakCycle.updateOne({ userId: req.user._id, status: 'ACTIVE' }, { resetNoticePending: false })
+    res.json({ success: true, data: { resetAcknowledged: true } })
   } catch (error) {
     next(error)
   }
