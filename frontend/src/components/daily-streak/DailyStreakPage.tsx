@@ -9,25 +9,62 @@ import { CpaDemo } from './CpaDemo'
 import { StreakSkeleton } from './StreakSkeleton'
 import { Loader } from '../loader/Loader'
 
+type RewardItem = {
+  day: number
+  status: string
+  badge: string | null
+  isUltimate: boolean
+  reward: { amount: number; currency: string; title: string; subtitle: string; assetType: string }
+}
+
+type StreakBlock = {
+  currentStreak: number
+  currentDay: number
+  checkedIn: number
+  totalRewards: number
+  canClaim: boolean
+  nextClaimAt: string | null
+  wasReset: boolean
+  status: string
+}
+
+type StreakData = {
+  serverTime: string
+  walletBalance: number
+  wallet: { VES: number; INR: number }
+  streak: StreakBlock
+  nextReward: { day: number; amount: number; currency: string; title: string; subtitle: string; assetType: string } | null
+  ultimateReward: { day: number; amount: number; currency: string; title: string; subtitle: string; assetType: string } | null
+  rewards: RewardItem[]
+}
+
+type DailyReward = {
+  day: number
+  status: string
+  badge: string | null
+  isUltimate: boolean
+  reward: { amount: number; currency: string; title: string; subtitle: string; assetType: string }
+}
+
 export function DailyStreakPage() {
-  const { session } = useAuth()
+  const { session, logout } = useAuth()
   const token = session?.token
   const navigate = useNavigate()
-  const [streak, setStreak] = useState(null)
+  const [streak, setStreak] = useState<StreakData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [cpaState, setCpaState] = useState<'idle' | 'showing' | 'completed'>('idle')
   const [countdown, setCountdown] = useState('')
 
   useEffect(() => {
-    if (!token) return navigate('/login')
+    if (!token) { navigate('/login'); return }
 
     let mounted = true
 
     async function loadStreak() {
       try {
         setLoading(true)
-        const data = await getStreak(token)
+        const data = await getStreak()
         if (mounted) setStreak(data.data)
 
         // Set up countdown if nextClaimAt exists
@@ -50,13 +87,14 @@ export function DailyStreakPage() {
           const interval = setInterval(updateCountdown, 1000)
           return () => clearInterval(interval)
         }
-      } catch (err) {
+      } catch (err: unknown) {
         console.error("Failed to load streak:", err)
         if (mounted) {
-          setError(err instanceof Error ? err.message : "FETCH_FAILED")
+          const message = err instanceof Error ? err.message : String(err)
+          setError(message)
           // If auth error, logout
-          if (err.message === "AUTH_FAILED") {
-            session?.destroy && session.destroy()
+          if (message === "AUTH_FAILED") {
+            logout()
             navigate('/login')
           }
         }
@@ -67,34 +105,33 @@ export function DailyStreakPage() {
 
     loadStreak()
     return () => { mounted = false }
-  }, [token, session])
+  }, [token, session, logout])
 
   // Handle claim completion
   const [justClaimed, setJustClaimed] = useState(false)
-  const [claimedDay, setClaimedDay] = useState(1)
 
   useEffect(() => {
-    if (justClaimed && streak) {
+    if (justClaimed) {
       // Refresh state after claim
       const load = async () => {
         try {
-          const data = await getStreak(token)
-          if (mounted) setStreak(data.data)
+          const data = await getStreak()
+          setStreak(data.data)
           setCpaState('completed')
           setJustClaimed(false)
-        } catch (err) {
+        } catch (err: unknown) {
           console.error("Failed to refresh streak:", err)
         }
       }
       load()
     }
-  }, [justClaimed, streak])
+  }, [justClaimed])
 
   if (!token || loading) return <Loader />
   if (error) return <div className="error-state">{error}</div>
 
   // Determine card states from backend
-  const cardStates = streak?.rewards?.map((r: any) => ({
+  const cardStates = streak?.rewards?.map((r: DailyReward) => ({
     day: r.day,
     status: r.status,
     reward: r.reward,
@@ -102,7 +139,8 @@ export function DailyStreakPage() {
     badge: r.badge,
   })) || []
 
-  const { currentDay, canClaim, nextClaimAt, currentStreak, checkedIn, totalRewards, walletBalance } = streak || {}
+  const { currentDay, canClaim, nextClaimAt, currentStreak, checkedIn, totalRewards } = streak?.streak || {}
+  const walletBalance = streak?.walletBalance
 
   // CPA demo state management
   const startCpaDemo = () => {
@@ -122,7 +160,7 @@ export function DailyStreakPage() {
     setCpaState('showing')
 
     try {
-      const result = await claimStreak(token, currentDay)
+      await claimStreak(currentDay)
 
       // Show CPA demo state
       setCpaState('showing')
@@ -131,11 +169,10 @@ export function DailyStreakPage() {
       // Refresh state
       const load = async () => {
         try {
-          const data = await getStreak(token)
-          if (mounted) setStreak(data.data)
+          const data = await getStreak()
+          setStreak(data.data)
           setCpaState('completed')
           setJustClaimed(true)
-          setClaimedDay(currentDay)
         } catch (err) {
           console.error("Failed to refresh after claim:", err)
           setCpaState('idle')
@@ -199,14 +236,14 @@ export function DailyStreakPage() {
       <section className="hero-banner">
         <div className="hero-content">
           <div className="streak-badge">
-            {currentStreak > 0 ? `${currentStreak} Day${
+            {(currentStreak ?? 0) > 0 ? `${currentStreak} Day${
               currentStreak !== 1 ? 's' : ''
             } Streak` : 'Start Your Streak'}
           </div>
           <p className="hero-description">
             Log in daily, build your consecutive streak, and unlock increasingly valuable rewards.
           </p>
-          {canClaim && !cpaState === 'completed' && (
+          {canClaim && cpaState !== 'completed' && (
             <button
               onClick={startCpaDemo}
               className="claim-btn primary"
@@ -279,9 +316,9 @@ export function DailyStreakPage() {
           {cardStates.map((card: any) => (
             <div key={card.day} className="reward-card" style={{
               background: card.status === 'CLAIMED' ? '#1a1a2e' :
-                        card.status === 'TODAY' ? '#2d1b4e' :
-                        card.status === 'LOCKED' ? '#16162a' :
-                        '#0b0618',
+                            card.status === 'TODAY' ? '#2d1b4e' :
+                            card.status === 'LOCKED' ? '#16162a' :
+                            '#0b0618',
               border: card.status === 'TODAY' ? '2px solid #f59e0b' : '1px solid #374151'
             }}>
               <div className="card-header">
@@ -292,12 +329,12 @@ export function DailyStreakPage() {
               </div>
 
               <div className="reward-icon" style={{
-  color: card.status === 'TODAY' ? '#f59e0b'
-       : card.status === 'CLAIMED' ? '#22c55e'
-       : card.status === 'LOCKED' ? '#6b7280'
-       : '#a78bfa',
-  filter: card.status === 'LOCKED' ? 'grayscale(100%)' : 'none'
-}}>
+                color: card.status === 'TODAY' ? '#f59e0b'
+              : card.status === 'CLAIMED' ? '#22c55e'
+              : card.status === 'LOCKED' ? '#6b7280'
+              : '#a78bfa',
+              filter: card.status === 'LOCKED' ? 'grayscale(100%)' : 'none'
+              }}>
                 {card.reward?.assetType === 'coin' && (
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14l-3-6 5-2.07L12 4l6.83 3.55L5.73 11zM12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2z" />
@@ -320,7 +357,6 @@ export function DailyStreakPage() {
                   </svg>
                 )}
               </div>
-
               <div className="reward-details">
                 <h4>{card.reward?.title || 'Reward'}</h4>
                 <p className="reward-amount">
@@ -333,10 +369,10 @@ export function DailyStreakPage() {
 
               <div className="card-status" style={{
                 background: card.status === 'CLAIMED' ? '#1a1a2e'
-                          : card.status === 'TODAY' ? 'rgba(245, 158, 11, 0.2)'
-                          : card.status === 'LOCKED' ? 'rgba(255, 255, 255, 0.05)'
-                          : 'transparent',
-                borderColor: card.status === 'TODAY' ? '#f59e0b'
+                              : card.status === 'TODAY' ? 'rgba(245, 158, 11, 0.2)'
+                              : card.status === 'LOCKED' ? 'rgba(255, 255, 255, 0.05)'
+                              : 'transparent',
+              borderColor: card.status === 'TODAY' ? '#f59e0b'
                            : card.status === 'CLAIMED' ? '#22c55e'
                            : '#374151',
               }}>
