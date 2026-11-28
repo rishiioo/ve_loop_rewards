@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Flame, Gift, Coins, Crown } from 'lucide-react'
 import { login } from '@/services/authApi'
 import { useAuth } from './auth-provider'
@@ -29,8 +29,8 @@ export function LoginScreen() {
       const result = await login(email, password)
       setSession({ token: result.token, email: result.user.email })
       navigate('/daily-streak')
-    } catch {
-      setError('Unable to log in. Please try again.')
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Unable to log in. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -57,10 +57,10 @@ export function LoginScreen() {
               <label className={styles.fieldLabel} htmlFor="password">Password</label>
               <div className={`${styles.inputWrap} ${passwordError ? styles.invalid : ''}`}><LockKeyhole size={18} /><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={Boolean(passwordError)} aria-describedby={passwordError ? 'password-error' : undefined} /><button className={styles.eyeButton} type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
               {passwordError && <span className={styles.fieldError} id="password-error">{passwordError}</span>}
-              <div className={styles.forgotRow}><a href="#forgot">Forgot password?</a></div>
+              <div className={styles.forgotRow}><span>Forgot password?</span></div>
               <button className={styles.submitButton} type="submit" disabled={loading}>{loading ? <><span className={styles.spinner} /> Logging in…</> : <>Log In <ArrowRight size={17} /></>}</button>
             </form>
-            <p className={styles.createAccount}>New here? <a href="/register">Create account</a></p>
+            <p className={styles.createAccount}>New here? <Link to="/register">Create account</Link></p>
             <div className={styles.trust}><ShieldCheck size={16} /><span>Official rewards only on <strong>VeloopRewards.in</strong></span></div>
           </div>
         </section>

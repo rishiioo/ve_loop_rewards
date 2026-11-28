@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Flame, Gift, Coins, Crown } from 'lucide-react'
 import { register } from '@/services/authApi'
 import { useAuth } from '@/components/auth-provider'
@@ -37,8 +37,8 @@ export function RegisterScreen() {
       const result = await register(name.trim(), email, password)
       setSession({ token: result.token, email: result.user.email })
       navigate('/daily-streak')
-    } catch {
-      setError('Unable to register. Please try again.')
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Unable to register. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -65,7 +65,7 @@ export function RegisterScreen() {
               <div className={styles.inputWrap}><Mail size={18} /><input id="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div>
               <label className={styles.fieldLabel} htmlFor="password">Password</label>
               <div className={styles.inputWrap}><LockKeyhole size={18} /><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button className={styles.eyeButton} type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
-              <div className={styles.forgotRow}><a href="/login">Already have an account? Log in</a></div>
+              <div className={styles.forgotRow}><Link to="/login">Already have an account? Log in</Link></div>
               <button className={styles.submitButton} type="submit" disabled={loading}>{loading ? <><span className={styles.spinner} /> Creating…</> : <>Create account <ArrowRight size={17} /></>}</button>
             </form>
             <div className={styles.trust}><ShieldCheck size={16} /><span>Official rewards only on <strong>VeloopRewards.in</strong></span></div>

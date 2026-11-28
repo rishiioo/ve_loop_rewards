@@ -1,0 +1,22 @@
+service:
+  name: veloop-rewards-backend
+  type: web
+  env: node
+  plan: free
+  buildCommand: npm install
+  startCommand: npm start
+  envVars:
+    NODE_ENV:
+      production: true
+    PORT:
+      fromService:
+        name: veloop-rewards-backend
+        property: port
+    MONGO_URI:
+      fromSecret: MONGO_URI
+    JWT_SECRET:
+      fromSecret: JWT_SECRET
+    FRONTEND_URL:
+      fromSecret: FRONTEND_URL
+    BCrypt_SALT:
+      fromSecret: BCrypt_SALT
