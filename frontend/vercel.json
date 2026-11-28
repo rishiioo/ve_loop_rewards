@@ -7,6 +7,7 @@
   ],
   "env": {
     "NODE_ENV": "production",
-    "API_URL": "https://ve-loop-rewards-backend.onrender.com"
+    "API_URL": "https://ve-loop-rewards-backend.onrender.com",
+    "NEXT_PUBLIC_API_URL": "https://ve-loop-rewards-backend.onrender.com"
   }
 }
