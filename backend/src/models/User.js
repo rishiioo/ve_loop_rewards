@@ -16,6 +16,8 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: [true, 'Password hash is required'], select: false },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     isActive: { type: Boolean, default: true },
+    // Google OAuth fields
+    googleId: { type: String, unique: true, sparse: true },
   },
   { timestamps: true }
 )

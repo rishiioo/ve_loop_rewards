@@ -9,6 +9,7 @@ const Wallet = require('../models/Wallet')
 const { signToken } = require('../config/jwt')
 const { protect } = require('../middleware/auth')
 const { log } = require('../services/audit.service')
+const { googleAuth, googleCallback } = require('../services/google-auth.service')
 
 // Stricter limiter for credential endpoints (brute-force protection)
 const authLimiter = rateLimit({
@@ -79,5 +80,17 @@ router.post('/login', authLimiter, loginValidate, async (req, res, next) => {
 router.get('/me', protect, (req, res) => {
   res.json({ success: true, user: publicUser(req.user) })
 })
+
+/**
+ * GET /api/auth/google
+ * Initiate Google OAuth login
+ */
+router.get('/google', googleAuth)
+
+/**
+ * GET /api/auth/google/callback
+ * Google OAuth callback handler
+ */
+router.get('/google/callback', googleCallback)
 
 module.exports = router
