@@ -67,6 +67,7 @@ npm run dev
 ### Auth
 - `POST /api/auth/register` — Register new user
 - `POST /api/auth/login` — Login (returns JWT token)
+- `POST /api/auth/google` — Google Sign-In (returns JWT token)
 - `GET /api/auth/me` — Get current user (requires token)
 
 ### Streak (all require JWT)

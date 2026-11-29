@@ -13,7 +13,7 @@ const userSchema = new mongoose.Schema(
     },
     // Already-hashed password (hashing happens in the auth route / seed script).
     // select:false => never returned unless explicitly requested with .select('+passwordHash')
-    passwordHash: { type: String, required: [true, 'Password hash is required'], select: false },
+   passwordHash: { type: String, required: function () { return !this.googleId }, select: false },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     isActive: { type: Boolean, default: true },
     // Google OAuth fields

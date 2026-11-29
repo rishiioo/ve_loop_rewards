@@ -56,6 +56,38 @@ Login user.
 }
 ```
 
+### POST /api/auth/google
+Google Sign-In with ID token.
+
+**Request:**
+```json
+{
+  "credential": "eyJhbGciOiJSUzI1NiIs..."
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "token": "jwt.token.here",
+  "user": {
+    "id": "user-id",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "role": "user"
+  }
+}
+```
+
+**Error Responses:**
+
+| Status | Code | Message |
+|---|---|---|
+| 400 | VALIDATION_ERROR | "Google credential is required." |
+| 401 | INVALID_GOOGLE_TOKEN | "Google sign-in failed." |
+| 403 | USER_DISABLED | "Your account is disabled." |
+
 ### GET /api/auth/me
 Get current user info.
 
@@ -270,3 +302,16 @@ Check if API is healthy.
   "message": "API is healthy"
 }
 ```
+
+## Google OAuth Setup
+
+To use Google Sign-In, configure the following:
+
+1. **Google Cloud Console**: Create OAuth 2.0 Web application credentials at <https://console.cloud.google.com/>
+2. **Authorized JavaScript origins**: 
+   - `http://localhost:3000` (development)
+   - Your production Vercel URL (e.g., `https://ve-loop-rewards.vercel.app`)
+3. **No redirect URIs are needed** — this flow uses the ID-token approach instead of the redirect flow
+4. **Set environment variables**:
+   - `GOOGLE_CLIENT_ID` in the backend (from the OAuth credential's client ID)
+   - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in the frontend (same client ID, prefixed with `NEXT_PUBLIC_`)

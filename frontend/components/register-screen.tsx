@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { GoogleLogin, GoogleSigninButton } from '@react-oauth/google'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Flame, Gift, Coins, Crown } from 'lucide-react'
 import { register } from '@/services/authApi'
 import { useAuth } from '@/components/auth-provider'
@@ -68,7 +69,21 @@ export function RegisterScreen() {
               <div className={styles.forgotRow}><Link to="/login">Already have an account? Log in</Link></div>
               <button className={styles.submitButton} type="submit" disabled={loading}>{loading ? <><span className={styles.spinner} /> Creating…</> : <>Create account <ArrowRight size={17} /></>}</button>
             </form>
-            <div className={styles.trust}><ShieldCheck size={16} /><span>Official rewards only on <strong>VeloopRewards.in</strong></span></div>
+
+            <div className={styles.orContainer}>
+              <div className={styles.orDivider}>OR</div>
+            </div>
+
+            <GoogleLogin
+              onSuccess={(response) => {
+                setSession({ token: response.credential, email: response.user.email })
+                navigate('/daily-streak')
+              }}
+              onFailure={(err) => setError(err.message)}
+              onError={() => setError('Google sign-in failed.')}
+            >
+              <span className={styles.googleMark} aria-hidden="true">G</span> Continue with Google
+            </GoogleLogin>
           </div>
         </section>
       </div>

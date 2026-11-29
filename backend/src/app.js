@@ -31,8 +31,8 @@ function isOriginAllowed(origin) {
   const normalized = origin.replace(/\/$/, '')
   if (allowlist.includes(normalized)) return true
   if (LOCAL_HOST.test(normalized)) return true
-  // Any deployment under the user's Vercel scope: <project>-<hash>-<scope>.vercel.app
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(normalized)) return true
+  // Vercel preview URLs that start with this project's name
+  if (/^https:\/\/ve-loop-rewards[a-z0-9-]*\.vercel\.app$/.test(normalized)) return true
   return false
 }
 
