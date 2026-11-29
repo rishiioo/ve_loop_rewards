@@ -1,3 +1,5 @@
+'use client'
+
 import { AppRouter } from '@/components/app-router'
 import { useRouter } from 'next/navigation'
 
