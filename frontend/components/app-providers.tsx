@@ -9,8 +9,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   return (
-    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
-      {mounted ? <BrowserRouter>{children}</BrowserRouter> : null}
+    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''}>
+      <AuthProvider>{mounted ? <BrowserRouter>{children}</BrowserRouter> : null}</AuthProvider>
     </GoogleOAuthProvider>
   )
 }
