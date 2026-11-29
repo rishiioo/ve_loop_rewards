@@ -1,3 +1,4 @@
+const User = require('../models/User');
 const passport = require('passport')
 const GoogleStrategy = require('passport-google-oauth20').Strategy
 
@@ -53,7 +54,7 @@ passport.use(
 
 // Serialize user for session
 passport.serializeUser((user, done) => {
-  done(null, user.id)
+  done(null, user._id)
 })
 
 // Deserialize user from session
