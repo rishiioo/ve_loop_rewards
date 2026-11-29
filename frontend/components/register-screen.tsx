@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { GoogleLogin, GoogleSigninButton } from '@react-oauth/google'
+import { GoogleLogin } from '@react-oauth/google'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Flame, Gift, Coins, Crown } from 'lucide-react'
-import { register } from '@/services/authApi'
+import { register, googleLogin } from '@/services/authApi'
 import { useAuth } from '@/components/auth-provider'
 import styles from './login-screen.module.css'
 
@@ -45,6 +45,22 @@ export function RegisterScreen() {
     }
   }
 
+  // Google gives us an ID token (credential). Our backend verifies it and returns OUR own JWT.
+  async function handleGoogleSuccess(credential?: string) {
+    setError('')
+    if (!credential) {
+      setError('Google sign-in failed.')
+      return
+    }
+    try {
+      const result = await googleLogin(credential)
+      setSession({ token: result.token, email: result.user.email })
+      navigate('/daily-streak')
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Google sign-in failed.')
+    }
+  }
+
   return (
     <main className={styles.loginPage}>
       <div className={styles.loginShell}>
@@ -74,16 +90,14 @@ export function RegisterScreen() {
               <div className={styles.orDivider}>OR</div>
             </div>
 
-            <GoogleLogin
-              onSuccess={(response) => {
-                setSession({ token: response.credential, email: response.user.email })
-                navigate('/daily-streak')
-              }}
-              onFailure={(err) => setError(err.message)}
-              onError={() => setError('Google sign-in failed.')}
-            >
-              <span className={styles.googleMark} aria-hidden="true">G</span> Continue with Google
-            </GoogleLogin>
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <GoogleLogin
+                onSuccess={(response) => handleGoogleSuccess(response.credential)}
+                onError={() => setError('Google sign-in failed.')}
+                text="signup_with"
+                shape="pill"
+              />
+            </div>
           </div>
         </section>
       </div>
