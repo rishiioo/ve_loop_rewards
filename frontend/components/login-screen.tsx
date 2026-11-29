@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Flame, Gift, Coins, Crown } from 'lucide-react'
 import { login } from '@/services/authApi'
@@ -14,6 +14,9 @@ export function LoginScreen() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [googleOAuthConfigured, setGoogleOAuthConfigured] = useState(true)
+  const [googleOAuthError, setGoogleOAuthError] = useState('')
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const emailError = submitted && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a valid email address.' : ''
@@ -34,6 +37,26 @@ export function LoginScreen() {
     } finally {
       setLoading(false)
     }
+  }
+
+  useEffect(() => {
+    fetch('/api/auth/google', { redirect: 'manual' })
+      .then(async (res) => {
+        if (res.status === 503) {
+          const json = await res.json().catch(() => ({}))
+          if (json.code === 'OAUTH_NOT_CONFIGURED') {
+            setGoogleOAuthConfigured(false)
+            setGoogleOAuthError(json.message || 'Google sign-in is not configured yet.')
+          }
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  async function handleGoogleLogin() {
+    if (!googleOAuthConfigured) return
+    setGoogleLoading(true)
+    window.location.href = '/api/auth/google'
   }
 
   return (
@@ -58,8 +81,27 @@ export function LoginScreen() {
               <div className={`${styles.inputWrap} ${passwordError ? styles.invalid : ''}`}><LockKeyhole size={18} /><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={Boolean(passwordError)} aria-describedby={passwordError ? 'password-error' : undefined} /><button className={styles.eyeButton} type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
               {passwordError && <span className={styles.fieldError} id="password-error">{passwordError}</span>}
               <div className={styles.forgotRow}><span>Forgot password?</span></div>
-              <button className={styles.submitButton} type="submit" disabled={loading}>{loading ? <><span className={styles.spinner} /> Logging in…</> : <>Log In <ArrowRight size={17} /></>}</button>
+              <button className={styles.submitButton} type="submit" disabled={loading || googleLoading}>{loading ? <><span className={styles.spinner} /> Logging in…</> : <>Log In <ArrowRight size={17} /></>}</button>
             </form>
+
+            {googleOAuthError && (
+              <div className={styles.googleError} role="alert">{googleOAuthError}</div>
+            )}
+
+            <div className={styles.orContainer}>
+              <div className={styles.orDivider}>OR</div>
+            </div>
+
+            <button
+              className={styles.googleButton}
+              onClick={handleGoogleLogin}
+              disabled={loading || googleLoading || !googleOAuthConfigured}
+              aria-busy={googleLoading || loading}
+            >
+              <span className={styles.googleMark} aria-hidden="true">G</span>
+              {loading || googleLoading ? 'Connecting…' : 'Continue with Google'}
+            </button>
+
             <p className={styles.createAccount}>New here? <Link to="/register">Create account</Link></p>
             <div className={styles.trust}><ShieldCheck size={16} /><span>Official rewards only on <strong>VeloopRewards.in</strong></span></div>
           </div>
