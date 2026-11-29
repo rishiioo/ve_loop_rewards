@@ -119,6 +119,151 @@ router.post('/google', authLimiter, async (req, res, next) => {
   }
 })
 
+/* ------------------------------------------------------------------------- *
+ *  POST /api/auth/forgot-password
+ *  { email }
+ * ------------------------------------------------------------------------- */
+router.post(
+  '/forgot-password',
+  authLimiter,
+  async (req, res, next) => {
+    try {
+      const { email } = req.body;
+
+      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        return res.status(400).json({
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Valid email address is required',
+        });
+      }
+
+      const user = await User.findOne({ email }).select('_id name email');
+      if (!user) {
+        return res.json({
+          success: true,
+          message:
+            'If an account with that email exists, a password reset link has been sent.',
+        });
+      }
+
+      const token = jwt.sign(
+        { id: user._id, purpose: 'reset-password' },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRES_IN || '1h' }
+      );
+
+      const frontendUrl = process.env.FRONTEND_URL;
+      const resetLink = `${frontendUrl}/reset-password?token=${token}`;
+
+      const { Resend } = require('resend');
+      const resend = new Resend(process.env.RESEND_API_KEY);
+
+      await resend.emails.send({
+        from: process.env.FROM_EMAIL || 'no-reply@yourapp.com',
+        to: user.email,
+        subject: 'Reset your password',
+        html: `<p>Click <a href="${resetLink}">here</a> to reset your password.</p>
+               <p>This link will expire in ${process.env.JWT_EXPIRES_IN || '1 hour'}.</p>`,
+      });
+
+      return res.json({
+        success: true,
+        message:
+          'If an account with that email exists, a password reset link has been sent.',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+/* ------------------------------------------------------------------------- *
+ *  GET /api/auth/reset-password?token=...
+ * ------------------------------------------------------------------------- */
+router.get('/reset-password', async (req, res) => {
+  const { token } = req.query;
+  if (!token) {
+    return res.status(400).json({
+      success: false,
+      code: 'MISSING_TOKEN',
+      message: 'Password‑reset token is required.',
+    });
+  }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    return res.json({
+      success: true,
+      userId: payload.id,
+      message: 'Token is valid. Please send a POST with the new password.',
+    });
+  } catch (err) {
+    return res.status(400).json({
+      success: false,
+      code: 'INVALID_TOKEN',
+      message: 'Invalid or expired reset token.',
+    });
+  }
+});
+
+/* ------------------------------------------------------------------------- *
+ *  POST /api/auth/reset-password
+ *  { token, newPassword }
+ * ------------------------------------------------------------------------- */
+router.post(
+  '/reset-password',
+  authLimiter,
+  async (req, res, next) => {
+    try {
+      const { token, newPassword } = req.body;
+      if (!token || !newPassword) {
+        return res.status(400).json({
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Token and new password are required.',
+        });
+      }
+
+      let payload;
+      try {
+        payload = jwt.verify(token, process.env.JWT_SECRET);
+      } catch (verifyErr) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_TOKEN',
+          message: 'Invalid or expired reset token.',
+        });
+      }
+
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+      const user = await User.findByIdAndUpdate(
+        payload.id,
+        { passwordHash: hashedPassword },
+        { new: true }
+      ).select('+passwordHash');
+
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          code: 'USER_NOT_FOUND',
+          message: 'User not found.',
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: 'Your password has been reset successfully. You can now log in.',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+
 /**
  * GET /api/auth/me
  */
