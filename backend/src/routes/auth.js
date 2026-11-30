@@ -131,7 +131,7 @@ router.post(
     try {
       const { email } = req.body;
 
-      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({
           success: false,
           code: 'VALIDATION_ERROR',
