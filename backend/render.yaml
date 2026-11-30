@@ -18,6 +18,10 @@ service:
       fromSecret: JWT_SECRET
     FRONTEND_URL:
       fromSecret: FRONTEND_URL
+    RESEND_API_KEY:
+      fromSecret: RESEND_API_KEY
+    FROM_EMAIL:
+      fromSecret: FROM_EMAIL
     BCrypt_SALT:
       fromSecret: BCrypt_SALT
     GOOGLE_CLIENT_ID:

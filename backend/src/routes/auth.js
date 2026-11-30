@@ -148,25 +148,24 @@ router.post(
         });
       }
 
-      const token = jwt.sign(
-        { id: user._id, purpose: 'reset-password' },
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRES_IN || '1h' }
-      );
+      const token = signToken({ id: user._id, purpose: 'reset-password' });
 
-      const frontendUrl = process.env.FRONTEND_URL;
+      const frontendUrl = process.env.FRONTEND_URL || 'https://ve-loop-rewards-ten.vercel.app';
       const resetLink = `${frontendUrl}/reset-password?token=${token}`;
 
-      const { Resend } = require('resend');
-      const resend = new Resend(process.env.RESEND_API_KEY);
-
-      await resend.emails.send({
-        from: process.env.FROM_EMAIL || 'no-reply@yourapp.com',
-        to: user.email,
-        subject: 'Reset your password',
-        html: `<p>Click <a href="${resetLink}">here</a> to reset your password.</p>
-               <p>This link will expire in ${process.env.JWT_EXPIRES_IN || '1 hour'}.</p>`,
-      });
+      if (process.env.RESEND_API_KEY) {
+        const { Resend } = require('resend');
+        const resend = new Resend(process.env.RESEND_API_KEY);
+        await resend.emails.send({
+          from: process.env.FROM_EMAIL || 'no-reply@yourapp.com',
+          to: user.email,
+          subject: 'Reset your password',
+          html: `<p>Click <a href="${resetLink}">here</a> to reset your password.</p>
+                 <p>This link will expire in 1 hour.</p>`,
+        });
+      } else {
+        console.log(`[DEV/FALLBACK] Password reset link for ${user.email}: ${resetLink}`);
+      }
 
       return res.json({
         success: true,
