@@ -17,6 +17,10 @@ export function getToken() {
   try { return window.localStorage.getItem(TOKEN_KEY) } catch { return null }
 }
 
+/**
+ * @param {string} path
+ * @param {{ method?: string, body?: any, headers?: Record<string, string>, auth?: boolean }} [options]
+ */
 export async function request(path, { method = 'GET', body, headers = {}, auth = true } = {}) {
   const finalHeaders = { ...headers }
   if (body !== undefined) finalHeaders['Content-Type'] = 'application/json'
