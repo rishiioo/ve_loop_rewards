@@ -7,7 +7,7 @@ exports.newId = newId
 /**
  * Create a wallet transaction record (optionally inside a MongoDB session).
  */
-exports.createTransaction = async ({ transactionId = newId('txn'), userId, currency, type, amount, source, streakDay, referenceId, balanceBefore, balanceAfter, session }) => {
+exports.createTransaction = async ({ transactionId = newId('txn'), userId, currency, type, amount, source, rewardType, description, metadata, streakDay, referenceId, balanceBefore, balanceAfter, session }) => {
   const [transaction] = await WalletTransaction.create(
     [
       {
@@ -17,6 +17,9 @@ exports.createTransaction = async ({ transactionId = newId('txn'), userId, curre
         type,
         amount,
         source,
+        rewardType,
+        description,
+        metadata,
         streakDay,
         referenceId: referenceId || newId('STREAK'),
         balanceBefore,

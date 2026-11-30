@@ -148,9 +148,9 @@ router.post(
         });
       }
 
-      const token = signToken({ id: user._id, purpose: 'reset-password' });
+      const token = signToken({ id: user._id, purpose: 'reset-password' }, { expiresIn: '1h' });
 
-      const frontendUrl = process.env.FRONTEND_URL || 'https://ve-loop-rewards-ten.vercel.app';
+      const frontendUrl = (process.env.FRONTEND_URL || 'https://ve-loop-rewards-ten.vercel.app').split(',')[0];
       const resetLink = `${frontendUrl}/reset-password?token=${token}`;
 
       if (process.env.RESEND_API_KEY) {
@@ -193,6 +193,13 @@ router.get('/reset-password', async (req, res) => {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
+    if (payload.purpose !== 'reset-password') {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_TOKEN',
+        message: 'Invalid or expired reset token.',
+      });
+    }
     return res.json({
       success: true,
       userId: payload.id,
@@ -233,6 +240,24 @@ router.post(
           success: false,
           code: 'INVALID_TOKEN',
           message: 'Invalid or expired reset token.',
+        });
+      }
+
+      // Reject tokens that don't have purpose: reset-password
+      if (payload.purpose !== 'reset-password') {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_TOKEN',
+          message: 'Invalid or expired reset token.',
+        });
+      }
+
+      // Enforce password min length of 6 and max 128
+      if (newPassword.length < 6 || newPassword.length > 128) {
+        return res.status(400).json({
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Password must be between 6 and 128 characters.',
         });
       }
 

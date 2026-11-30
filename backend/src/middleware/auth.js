@@ -5,6 +5,7 @@ const User = require('../models/User')
  * Auth middleware — verifies JWT and loads user.
  * Attaches req.user with the verified user document.
  * All streak routes require this middleware.
+ * Rejects tokens that carry a `purpose` claim (so a reset token can't be used as a login token).
  */
 exports.protect = async (req, res, next) => {
   try {
@@ -27,6 +28,15 @@ exports.protect = async (req, res, next) => {
 
     // Verify token
     const decoded = verifyToken(token)
+
+    // Reject tokens that carry a purpose claim (reset tokens are not login tokens)
+    if (decoded.purpose) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_TOKEN',
+        message: 'This token cannot be used for authentication.',
+      })
+    }
 
     // Attach user to request (excludes passwordHash)
     req.user = await User.findById(decoded.id).select('-passwordHash')

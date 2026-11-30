@@ -2,7 +2,7 @@
 
 ## MERN Internship Project
 
-This project provides the complete backend for the VELoop Rewards Daily Streak System, built with Node.js, Express, MongoDB (Mongoose), and JWT authentication. The backend connects to an existing React + Vite frontend.
+This project provides the complete backend for the VELoop Rewards Daily Streak System, built with Node.js, Express, MongoDB (Mongoose), and JWT authentication. The backend connects to an existing Next.js 16 + React 19 frontend.
 
 ## Architecture
 
@@ -13,10 +13,10 @@ This project provides the complete backend for the VELoop Rewards Daily Streak S
 - Audit logging for traceability
 - Idempotent claims and concurrency safety
 
-**Frontend:** React + Vite + TypeScript + lucide-react
+**Frontend:** Next.js 16 + React 19 + react-router-dom + CSS Modules + Bootstrap
 - Login/Register, streak overview and claim screens
 - Communicates with backend via REST API
-- Uses `VITE_API_URL` for base endpoint
+- Uses `NEXT_PUBLIC_API_URL` for base endpoint (not `VITE_API_URL`)
 
 ## Quick Start
 
@@ -97,8 +97,8 @@ Running `npm run seed` creates:
 
 - **Backend is the single source of truth:** Client never controls streaks, rewards, timers, or wallet state
 - **JWT auth:** All streak routes require valid Bearer token; user ID from JWT only
-- **Rate limiting:** 100 requests/15min globally; stricter on /auth and /claim
-- **Input validation:** Zod/express-validator on every endpoint; strict/strip schemas ignore client-sent streak/reward/amount/currency/userId/cycleId
+- **Rate limits are global 300/15min in production (2000 in dev), auth 20/15min in production, claim 20/min per user**
+- **Input validation:** express-validator on every endpoint (no Zod); strict/strip schemas ignore client-sent streak/reward/amount/currency/userId/cycleId
 - **Helmet + CORS:** Secure headers, CORS limited to FRONTEND_URL
 - **No secret leakage:** Central error handler masks MongoServerError/CastError details
 - **Dev time-travel:** Only available when `NODE_ENV !== 'production'` and `ENABLE_DEV_TIME_TRAVEL=true`
@@ -116,7 +116,7 @@ Tests cover:
 - Claim before nextClaimAt rejected by timer
 - Claim after time advance succeeds (Day 2)
 - 60h time advance triggers reset to Day 1
-- Client-sent amount/currency/rewardType ignored (DB is source of truth)
+- Client-sent amount/currency ignored (DB is source of truth; separate test asserts wrong-day hint returns 409 INVALID_DAY)
 - Two simultaneous claims: exactly one succeeds, one credit only
 - Same idempotency key twice: one credit, same response
 - Missed day resets to Day 1 with STREAK_RESET audit
@@ -126,6 +126,10 @@ Tests cover:
 - Refresh/re-login returns identical state
 - Client clock changes have no effect (server time only)
 - Rewards from DB (change Day 2 amount in DB → API reflects it)
+- Claiming while locked returns 409 NOT_YET_AVAILABLE
+- Fake userId in body is ignored (credits only the JWT-authenticated user)
+- Reset-password token cannot be used as Bearer login token
+- Normal login JWT cannot be used on POST /reset-password
 
 ## Deployment
 
@@ -135,13 +139,14 @@ Tests cover:
    - `JWT_SECRET`
    - `NODE_ENV=production`
    - `FRONTEND_URL` (your Vercel URL)
-   - `VITE_API_URL` (your API base)
+   - `NEXT_PUBLIC_API_URL` (your API base)
    - `DEFAULT_START_BALANCE` (default 0)
 2. Deploy — automatically runs `npm start`
 3. Ensure MongoDB is a replica set (Atlas provides this natively)
 
 ### Frontend (Vercel)
-1. Set `VITE_API_URL` env var to your backend URL
+1. Set `NEXT_PUBLIC_API_URL` env var to your backend URL
+2. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` env var
 2. Deploy — connects to live backend
 
 ## Known Limitations

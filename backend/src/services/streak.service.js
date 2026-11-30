@@ -250,6 +250,7 @@ exports.claimReward = async (userId, clientDay, opts = {}) => {
   if (idempotencyKey) {
     const existing = await StreakClaim.findOne({ userId, idempotencyKey }).lean()
     if (existing) {
+      await log('DUPLICATE_CLAIM', userId, { code: 'ALREADY_CLAIMED', requestedDay: clientDay, reason: 'idempotent replay' })
       const state = await exports.getStreakState(userId)
       state.idempotent = true
       state.claimSummary = { day: existing.day, transactionId: existing.transactionId, idempotent: true }
@@ -275,18 +276,29 @@ exports.claimReward = async (userId, clientDay, opts = {}) => {
       if (clientDay != null && Number(clientDay) !== effectiveDay) {
         if (wasReset) {
           // keep the reset (commit) but tell the client the streak restarted
+          await log('STREAK_CLAIM_REJECTED', userId, { code: 'STREAK_RESET', requestedDay: clientDay })
           summary = { rejected: httpError(409, 'STREAK_RESET', 'Your streak has been reset. Start again from Day 1.') }
           return
         }
+        await log('INVALID_CLAIM', userId, { code: 'INVALID_DAY', requestedDay: clientDay })
         throw httpError(409, 'INVALID_DAY', `Cannot claim Day ${clientDay}. Day ${effectiveDay} must be claimed next.`)
       }
 
       // (d) validations
-      if (effectiveDay > config.totalDays) throw httpError(409, 'DAY_EXCEEDS_TOTAL', 'All days of this cycle are already claimed.')
-      if (!canClaimNow(cycle, now)) throw httpError(409, 'NOT_YET_AVAILABLE', 'Your next reward is not available yet.')
+      if (effectiveDay > config.totalDays) {
+        await log('INVALID_CLAIM', userId, { code: 'DAY_EXCEEDS_TOTAL', requestedDay: clientDay })
+        throw httpError(409, 'DAY_EXCEEDS_TOTAL', 'All days of this cycle are already claimed.')
+      }
+      if (!canClaimNow(cycle, now)) {
+        await log('INVALID_CLAIM', userId, { code: 'NOT_YET_AVAILABLE', requestedDay: clientDay })
+        throw httpError(409, 'NOT_YET_AVAILABLE', 'Your next reward is not available yet.')
+      }
 
       const reward = await StreakReward.findOne({ day: effectiveDay, active: true }).session(session).lean()
-      if (!reward) throw httpError(409, 'REWARD_NOT_FOUND', `No reward configured for Day ${effectiveDay}`)
+      if (!reward) {
+        await log('INVALID_CLAIM', userId, { code: 'REWARD_NOT_FOUND', requestedDay: clientDay })
+        throw httpError(409, 'REWARD_NOT_FOUND', `No reward configured for Day ${effectiveDay}`)
+      }
 
       // (e) ATOMIC GUARD on the cycle — only one concurrent request can move lastClaimedDay forward
       const nextClaimAt = new Date(now.getTime() + config.claimIntervalHours * HOUR_MS)
@@ -308,7 +320,10 @@ exports.claimReward = async (userId, clientDay, opts = {}) => {
         update,
         { new: true, session }
       )
-      if (!updatedCycle) throw httpError(409, 'ALREADY_CLAIMED', 'This reward has already been claimed.')
+      if (!updatedCycle) {
+        await log('DUPLICATE_CLAIM', userId, { code: 'ALREADY_CLAIMED', requestedDay: clientDay })
+        throw httpError(409, 'ALREADY_CLAIMED', 'This reward has already been claimed.')
+      }
 
       // (f) StreakClaim FIRST — its unique indexes (user+cycle+day, user+idempotencyKey) stop duplicates
       // before any money moves, even if a retry/crash happens outside a transaction
@@ -336,6 +351,9 @@ exports.claimReward = async (userId, clientDay, opts = {}) => {
         currency: reward.currency,
         amount: reward.amount,
         source: 'DAILY_STREAK',
+        rewardType: reward.rewardType,
+        description: reward.description,
+        metadata: reward.metadata,
         streakDay: effectiveDay,
         transactionId,
         session,
@@ -352,6 +370,7 @@ exports.claimReward = async (userId, clientDay, opts = {}) => {
     })
   } catch (error) {
     if (error.code === 11000) {
+      await log('DUPLICATE_CLAIM', userId, { code: 'ALREADY_CLAIMED', requestedDay: clientDay, from: 'duplicate-key' })
       throw httpError(409, 'ALREADY_CLAIMED', 'This reward has already been claimed.')
     }
     if (error.statusCode) throw error

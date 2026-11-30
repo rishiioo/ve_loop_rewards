@@ -2,14 +2,13 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, LockKeyhole, Loader2, CheckCircle, XCircle } from 'lucide-react'
-import { request } from '@/services/apiClient'
+import { Mail, Loader2 } from 'lucide-react'
+import { forgotPassword } from '@/services/authApi'
 import styles from './forgot-password-screen.module.css'
 
 export function ForgotPasswordScreen() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
@@ -27,16 +26,12 @@ export function ForgotPasswordScreen() {
     }
 
     try {
-      const result = await request('/api/auth/forgot-password', {
-        method: 'POST',
-        body: { email },
-        auth: false,
-      })
+      await forgotPassword(email)
 
       setSuccess(true)
       // Navigate to login after a short delay, or show a message
       setTimeout(() => {
-        navigate('/login')
+        navigate('/login', { replace: true })
       }, 3000)
     } catch (err: any) {
       setError(err instanceof Error ? err.message : 'Unable to process request. Please try again.')

@@ -21,7 +21,7 @@ exports.getOrCreateWallet = async (userId, session) => {
 /**
  * Credit wallet atomically with $inc and write a WalletTransaction.
  */
-exports.credit = async ({ userId, currency, amount, source, streakDay, transactionId: presetId, session }) => {
+exports.credit = async ({ userId, currency, amount, source, streakDay, transactionId: presetId, session, rewardType, description, metadata }) => {
   if (!['VES', 'INR'].includes(currency)) throw new Error(`Unsupported currency: ${currency}`)
 
   // make sure a wallet exists, then increment the right nested balance field
@@ -43,6 +43,9 @@ exports.credit = async ({ userId, currency, amount, source, streakDay, transacti
     type: 'CREDIT',
     amount,
     source,
+    rewardType,
+    description,
+    metadata,
     streakDay,
     balanceBefore,
     balanceAfter,

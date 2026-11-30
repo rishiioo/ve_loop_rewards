@@ -173,6 +173,27 @@
           }
         },
         {
+          "name": "Get Streak (after claim)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/daily-streak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "daily-streak"]
+              }
+            }
+          }
+        },
+        {
           "name": "Claim Day 2 (should be locked)",
           "request": {
             "method": "POST",
@@ -417,6 +438,64 @@
             "body": {
               "mode": "raw",
               "raw": "{\"day\": 1}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/daily-streak/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "daily-streak",
+                "claim"]
+            }
+          }
+        },
+        {
+          "name": "Fake Reward Claim",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"day\":1,\"reward\":1000000,\"currency\":\"VES\",\"amount\":1000000}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/daily-streak/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "daily-streak",
+                "claim"]
+            }
+          }
+        },
+        {
+          "name": "Fake User Claim",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userId\":\"000000000000000000000000\",\"day\":1}"
             },
             "url": {
               "raw": "{{baseUrl}}/daily-streak/claim",

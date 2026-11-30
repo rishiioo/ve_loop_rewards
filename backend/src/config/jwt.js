@@ -12,5 +12,9 @@ const getSecret = () => {
 
 const getExpiresIn = () => process.env.JWT_EXPIRES_IN || '1d'
 
-exports.signToken = (payload) => jwt.sign(payload, getSecret(), { expiresIn: getExpiresIn() })
+/**
+ * signToken(payload, options?) - accepts optional expiresIn override
+ * Usage: signToken({ id, purpose: 'reset-password' }, { expiresIn: '1h' })
+ */
+exports.signToken = (payload, options = {}) => jwt.sign(payload, getSecret(), { expiresIn: options.expiresIn || getExpiresIn() })
 exports.verifyToken = (token) => jwt.verify(token, getSecret())

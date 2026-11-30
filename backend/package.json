@@ -23,6 +23,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.24.11",
     "morgan": "^1.12.1",
+    "resend": "^3.0.0",
     "xss-clean": "^0.1.4"
   },
   "devDependencies": {

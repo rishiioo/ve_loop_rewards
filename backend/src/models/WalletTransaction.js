@@ -31,6 +31,16 @@ const walletTransactionSchema = new mongoose.Schema(
       enum: ['DAILY_STREAK', 'PURCHASE', 'ADJUSTMENT', 'REFUND'],
       required: true,
     },
+    rewardType: {
+      type: String,
+      enum: ['VES', 'GIFT_CARD'],
+    },
+    description: {
+      type: String,
+    },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+    },
     streakDay: {
       type: Number,
     },

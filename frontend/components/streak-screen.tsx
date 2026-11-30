@@ -39,6 +39,26 @@ export function StreakScreen(){
     const timer=window.setInterval(update,1000)
     return()=>window.clearInterval(timer)
   },[data?.streak.nextClaimAt,clockOffset])
+
+  // When countdown reaches 0, first call getStatus() from backend, then mutate full state
+  // Keep the existing refreshedFor guard
+  useEffect(()=>{
+    const claimAt=data?.streak.nextClaimAt
+    if(remaining===0&&claimAt&&refreshedFor.current!==claimAt){
+      refreshedFor.current=claimAt
+      // First call getStatus() to confirm availability from backend, then mutate full state
+      void (async () => {
+        try {
+          const status = await (await import('@/services/streakApi')).getStatus(data?.streak.userId || '')
+          // mutate with fresh state after confirming status
+          void mutate(await (await import('@/services/streakApi')).getStreakState(data?.streak.userId || ''))
+        } catch (e) {
+          // fallback: just mutate if getStatus fails
+          void mutate()
+        }
+      })()
+    }
+  },[remaining,data?.streak.nextClaimAt,refreshedFor.current,mutate])
   useEffect(()=>{const claimAt=data?.streak.nextClaimAt;if(remaining===0&&claimAt&&refreshedFor.current!==claimAt){refreshedFor.current=claimAt;void mutate()}},[remaining,data?.streak.nextClaimAt,mutate])
 
   async function handleClaim(){
