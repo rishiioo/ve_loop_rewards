@@ -74,7 +74,7 @@ export function LoginScreen() {
               <label className={styles.fieldLabel} htmlFor="password">Password</label>
               <div className={`${styles.inputWrap} ${passwordError ? styles.invalid : ''}`}><LockKeyhole size={18} /><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={Boolean(passwordError)} aria-describedby={passwordError ? 'password-error' : undefined} /><button className={styles.eyeButton} type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
               {passwordError && <span className={styles.fieldError} id="password-error">{passwordError}</span>}
-              <div className={styles.forgotRow}><a href="/forgot-password" className={styles.forgotLink} onClick={(e) => e.preventDefault()}>Forgot password?</a></div>
+              <div className={styles.forgotRow}><a href="/forgot-password" className={styles.forgotLink} onClick={(e) => { e.preventDefault(); navigate('/forgot-password') }}>Forgot password?</a></div>
               <button className={styles.submitButton} type="submit" disabled={loading}>{loading ? <><span className={styles.spinner} /> Logging in…</> : <>Log In <ArrowRight size={17} /></>}</button>
             </form>
 
