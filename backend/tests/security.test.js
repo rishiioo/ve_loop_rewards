@@ -145,7 +145,7 @@ test("section: Rate limit: exceeding the claim limiter returns 429 with code RAT
   expect(rateLimited.body.code).toBe("RATE_LIMITED");
 });
 
-test("section: Input validation: bad email, short password, missing fields, and NoSQL injection payloads like {`$gt`:""} are rejected with 400", async () => {
+test("section: Input validation: bad email, short password, missing fields, and NoSQL injection payloads are rejected with 400", async () => {
   // Bad email
   let res = await request(app)
     .post("/api/auth/register")
@@ -274,4 +274,18 @@ test("section: Password reset: a reset token cannot be used as a Bearer token", 
   // The key point is that /login uses regular auth, not reset tokens
   expect(loginRes.status).toBe(200);
   expect(loginRes.body.success).toBe(true);
+});
+
+test("section: CORS blocked origin returns 403 and no Access-Control-Allow-Origin header", async () => {
+  const evilRes = await request(app)
+    .get("/api/health")
+    .set("Origin", "https://evil.example");
+  expect(evilRes.status).toBe(403);
+  expect(evilRes.headers["access-control-allow-origin"]).toBeUndefined();
+
+  const allowedRes = await request(app)
+    .get("/api/health")
+    .set("Origin", "http://localhost:3000");
+  expect(allowedRes.status).toBe(200);
+  expect(allowedRes.headers["access-control-allow-origin"]).toBe("http://localhost:3000");
 });

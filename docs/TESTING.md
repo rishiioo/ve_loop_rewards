@@ -33,7 +33,7 @@ npm test -- --verbose
 
 1. Register/login as demo user
 2. `GET /api/daily-streak` → verify `walletBalance: 120`, `currentDay: 1`, `canClaim: true`
-3. `POST /api/daily-streak/claim` → body `{ day: 1 }` (or no body, server derives day 1)
+3. `POST `/api/daily-streak/claim → body `{ day: 1 }` (or no body, server derives day 1)
 4. Verify response: `success: true`, `walletBalance: 125` (120 + 5 VES)
 5. Verify `StreakClaim` doc created with `rewardId` linking to Day 1 reward
 6. Verify `WalletTransaction` created with `referenceId`, `transactionId`, `amount: 5`, `currency: "VES"`
