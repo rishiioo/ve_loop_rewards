@@ -1,28 +1,23 @@
-service:
-  name: veloop-rewards-backend
-  type: web
-  env: node
-  plan: free
-  buildCommand: npm install
-  startCommand: npm start
-  envVars:
-    NODE_ENV:
-      production: true
-    PORT:
-      fromService:
-        name: veloop-rewards-backend
-        property: port
-    MONGO_URI:
-      fromSecret: MONGO_URI
-    JWT_SECRET:
-      fromSecret: JWT_SECRET
-    FRONTEND_URL:
-      fromSecret: FRONTEND_URL
-    RESEND_API_KEY:
-      fromSecret: RESEND_API_KEY
-    FROM_EMAIL:
-      fromSecret: FROM_EMAIL
-    BCrypt_SALT:
-      fromSecret: BCrypt_SALT
-    GOOGLE_CLIENT_ID:
-      fromSecret: GOOGLE_CLIENT_ID
+services:
+  - type: web
+    name: veloop-rewards-backend
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI:
+        sync: false
+      JWT_SECRET:
+        sync: false
+      FRONTEND_URL:
+        sync: false
+      GOOGLE_CLIENT_ID:
+        sync: false
+      RESEND_API_KEY:
+        sync: false
+      FROM_EMAIL:
+        sync: false

@@ -154,35 +154,23 @@ Tests cover:
 4. **Do NOT set `NEXT_PUBLIC_API_URL` in the backend (Render) env list**
 5. **Remove the `/api` rewrite from Vercel dashboard — requests go directly to the backend URL**
 
+## Known Limitations
+- Gift card fulfillment and real CPA ad network are out of scope
+- Wallet transactions are recorded but actual ad network integration not implemented
+- Dev time-travel routes must NOT be mounted in production
+- Idempotency keys are per-session; session reset invalidates keys
+
 ## API Endpoints
 - Gift card fulfillment and real CPA ad network are out of scope
 - Wallet transactions are recorded but actual ad network integration not implemented
 - Dev time-travel routes must NOT be mounted in production
 - Idempotency keys are per-session; session reset invalidates keys
 
-## Folder Layout
-```
-ve_loop_rewards/
-├── backend/           # Node/Express/Mongoose API
-│   ├── src/           # Source files
-│   ├── seed/          # Seed data
-│   ├── tests/         # Jest tests
-│   ├── .env.example
-│   └── package.json
-├── frontend/          # Next.js 16 + React 19 App Router
-│   ├── app/
-│   ├── components/
-│   ├── services/
-│   └── public/
-├── docs/              # Documentation
-│   ├── API_DOCUMENTATION.md
-│   ├── DATABASE.md
-│   ├── SECURITY.md
-│   ├── TESTING.md
-│   └── FRONTEND_INTEGRATION.md
-├── postman/           # API testing collection + environment
-└── README.md
-```
+## Live Links
+- GitHub: https://github.com/rishiioo/ve_loop_rewards
+- Frontend: https://ve-loop-rewards-alpha.vercel.app
+- Backend API health check: https://ve-loop-rewards.onrender.com/api/health
+- Note: Render's free tier sleeps, so the first request may take about 50s.
 
 ## Running Both Sides
 
@@ -196,4 +184,4 @@ npm run dev
 cd frontend
 npm run dev
 # -> http://localhost:3000
-```"# ve_loop_rewards" 
+``` 

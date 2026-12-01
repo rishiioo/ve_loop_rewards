@@ -2,7 +2,7 @@
 // every response is unwrapped from the backend's { success, data } envelope.
 const BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
+).replace(/\/api\/?$/, "").replace(/\/$/, "");
 export const TOKEN_KEY = "veloop_token";
 
 export class ApiError extends Error {
