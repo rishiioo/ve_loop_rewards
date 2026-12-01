@@ -2,7 +2,7 @@
 
 ## Base URL
 
-`http://localhost:5000/api` (or `NEXT_PUBLIC_API_URL` from env)
+`http://localhost:5000` (or `NEXT_PUBLIC_API_URL` from env, without `/api` suffix)
 
 ## Authentication
 
@@ -116,140 +116,83 @@ Get current user info.
 }
 ```
 
-## Streak API
+### POST /api/auth/forgot-password
 
-### GET /api/daily-streak
+Request password reset link.
 
-Get full streak state.
+**Request (body):**
+
+```json
+{
+  "email": "john@example.com"
+}
+```
 
 **Response:**
 
 ```json
 {
   "success": true,
-  "data": {
-    "serverTime": "2026-01-15T10:30:00.000Z",
-    "walletBalance": 120,
-    "streak": {
-      "currentStreak": 3,
-      "currentDay": 4,
-      "totalRewards": 7,
-      "checkedIn": 3,
-      "canClaim": true,
-      "nextClaimAt": null,
-      "wasReset": false,
-      "status": "ACTIVE"
-    },
-    "nextReward": {
-      "day": 4,
-      "amount": 1,
-      "currency": "INR",
-      "title": "Daily Reward",
-      "subtitle": "Amazon Gift Card"
-    },
-    "ultimateReward": {
-      "day": 7,
-      "amount": 5,
-      "currency": "INR",
-      "title": "Ultimate Reward",
-      "subtitle": "Amazon Gift Card"
-    },
-    "rewards": [
-      {
-        "day": 1,
-        "status": "CLAIMED",
-        "badge": null,
-        "isUltimate": false,
-        "reward": {
-          "amount": 5,
-          "currency": "VES",
-          "title": "Daily Reward",
-          "subtitle": "5 VEs",
-          "assetType": "coin"
-        }
-      },
-      {
-        "day": 2,
-        "status": "CLAIMED",
-        "badge": null,
-        "isUltimate": false,
-        "reward": {
-          "amount": 10,
-          "currency": "VES",
-          "title": "Daily Reward",
-          "subtitle": "10 VEs",
-          "assetType": "coin"
-        }
-      },
-      {
-        "day": 3,
-        "status": "CLAIMED",
-        "badge": null,
-        "isUltimate": false,
-        "reward": {
-          "amount": 15,
-          "currency": "VES",
-          "title": "Daily Reward",
-          "subtitle": "15 VEs",
-          "assetType": "coin"
-        }
-      },
-      {
-        "day": 4,
-        "status": "TODAY",
-        "badge": null,
-        "isUltimate": false,
-        "reward": {
-          "amount": 1,
-          "currency": "INR",
-          "title": "Daily Reward",
-          "subtitle": "Amazon Gift Card",
-          "assetType": "gift"
-        }
-      },
-      {
-        "day": 5,
-        "status": "LOCKED",
-        "badge": "Gift Card",
-        "isUltimate": false,
-        "reward": {
-          "amount": 2,
-          "currency": "INR",
-          "title": "Daily Reward",
-          "subtitle": "Amazon Gift Card",
-          "assetType": "gift-card"
-        }
-      },
-      {
-        "day": 6,
-        "status": "LOCKED",
-        "badge": "Coin",
-        "isUltimate": false,
-        "reward": {
-          "amount": 30,
-          "currency": "VES",
-          "title": "Daily Reward",
-          "subtitle": "30 VEs",
-          "assetType": "coin"
-        }
-      },
-      {
-        "day": 7,
-        "status": "LOCKED",
-        "badge": "VIP",
-        "isUltimate": true,
-        "reward": {
-          "amount": 5,
-          "currency": "INR",
-          "title": "Ultimate Reward",
-          "subtitle": "Amazon Gift Card",
-          "assetType": "crown"
-        }
-      }
-    ]
-  }
+  "message":
+    "If an account with that email exists, a password reset link has been sent."
 }
 ```
+
+**Behavior:** Returns the same response for existing and non-existing emails (no enumeration).
+
+### GET /api/auth/reset-password
+
+Verify reset token.
+
+**Query Parameters:**
+
+- `token`: the password-reset token
+
+**Response:**
+
+- **Valid token:** `200` with `{ success: true, userId: "...", message: "Token is valid. Please send a POST with the new password." }`
+- **Missing token:** `400` with `{ success: false, code: "MISSING_TOKEN", message: "Password‑reset token is required." }`
+- **Invalid/expired token:** `400` with `{ success: false, code: "INVALID_TOKEN", message: "Invalid or expired reset token." }`
+
+### POST /api/auth/reset-password
+
+Set new password.
+
+**Request (body):**
+
+```json
+{
+  "token": "...",
+  "newPassword": "NewStrongPass123"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "message": "Your password has been reset successfully. You can now log in."
+}
+```
+
+**Error Responses:**
+
+| Status | Code                | Message                                                   |
+| ------ | ------------------- | --------------------------------------------------------- |
+| 400    | VALIDATION_ERROR    | "Token and new password are required."                    |
+| 400    | INVALID_TOKEN     | "Invalid or expired reset token."                        |
+| 400    | VALIDATION_ERROR    | "Password must be between 6 and 128 characters."         |
+
+**Behavior:** The reset token can only be used once. After successful reset, the token is invalidated.
+
+## Streak API
+
+### GET /api/daily-streak
+
+Get full streak state.
+
+**Response:** See the "Day States" table below for status values.
 
 ### GET /api/daily-streak/status
 
@@ -286,6 +229,8 @@ Claim daily reward.
 }
 ```
 
+**Idempotency-Key header:** Optional. A fresh Idempotency-Key per user click makes accidental retries safe. If the same key is used, the second request returns the original response with no second credit.
+
 **Success Response:**
 
 ```json
@@ -316,71 +261,12 @@ Claim daily reward.
 | Status | Code                | Message                                                   |
 | ------ | ------------------- | --------------------------------------------------------- |
 | 401    | UNAUTHENTICATED     | "Please log in to continue."                              |
-| 401    | INVALID_CREDENTIALS | "Invalid email or password."                              |
 | 409    | ALREADY_CLAIMED     | "This reward has already been claimed."                   |
 | 409    | NOT_YET_AVAILABLE   | "Your next reward is not available yet."                  |
 | 409    | STREAK_RESET        | "Your streak has been reset. Start again from Day 1."     |
 | 409    | INVALID_DAY         | "Cannot claim Day N. Previous day must be claimed first." |
 | 422    | VALIDATION_ERROR    | "Invalid request data."                                   |
-| 500    | SERVER_ERROR        | "Unable to process your reward. Please try again."        |
-
-### GET /api/daily-streak/history
-
-Get paginated claim history.
-
-**Query Parameters:**
-
-- `page`: number (default: 1)
-- `limit`: number (default: 20)
-
-**Response:**
-
-```json
-{
-  "success": true,
-  "data": {
-    "claims": [
-      {
-        "claimId": "claim-id",
-        "day": 1,
-        "reward": {
-          "day": 1,
-          "amount": 5,
-          "currency": "VES",
-          "title": "Daily Reward",
-          "subtitle": "5 VEs",
-          "assetType": "coin",
-          "badge": null,
-          "isUltimate": false
-        },
-        "status": "SUCCESS",
-        "claimedAt": "2026-01-15T10:00:00.000Z",
-        "transactionId": "txn-abc123",
-        "idempotencyKey": null
-      }
-    ],
-    "page": 1,
-    "limit": 20,
-    "total": 5,
-    "pages": 1
-  }
-}
-```
-
-### POST /api/daily-streak/ack-reset
-
-Acknowledge streak reset.
-
-**Response:**
-
-```json
-{
-  "success": true,
-  "data": {
-    "resetAcknowledged": true
-  }
-}
-```
+| 429    | RATE_LIMITED        | "Too many claim attempts. Please slow down."              |
 
 ## Wallet API
 
@@ -415,6 +301,16 @@ Check if API is healthy.
 }
 ```
 
+## Dev-only (NODE_ENV !== production + ENABLE_DEV_TIME_TRAVEL=true)
+
+### POST /api/dev/time-travel { hours }
+
+Advance clock offset — for testing missed-day detection only.
+
+### POST /api/dev/time-reset
+
+Clear clock offset.
+
 ## Google OAuth Setup
 
 To use Google Sign-In, configure the following:
@@ -427,3 +323,35 @@ To use Google Sign-In, configure the following:
 4. **Set environment variables**:
    - `GOOGLE_CLIENT_ID` in the backend (from the OAuth credential's client ID)
    - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in the frontend (same client ID, prefixed with `NEXT_PUBLIC_`)
+
+### Day States
+
+| Status | Meaning |
+| ------ | ------- |
+| `ACTIVE` | Streak is active, can claim current day |
+| `TODAY` | Current day's reward is available for claiming |
+| `CLAIMED` | Reward has already been claimed this cycle |
+| `LOCKED` | Reward is not yet available (cooldown in progress) |
+| `MISSED` | Day was missed (no claim within window) |
+| `CYCLE_COMPLETED` | Day 7 completed, new cycle starts |
+
+## Password-Reset Flow
+
+The password-reset flow consists of two endpoints:
+
+1. **Forgot password:** `POST /api/auth/forgot-password` — sends a reset link to the email if the account exists. Returns the same response regardless of whether the email exists (to prevent email enumeration).
+
+2. **Reset password:** 
+   - `GET /api/auth/reset-password?token=...` — verifies the token is valid and has purpose `reset-password`. Returns `userId` if valid.
+   - `POST /api/auth/reset-password` — body `{ token, newPassword }`. Hashes and saves the new password. The token is invalidated after single use.
+
+The reset token **cannot** be used as a Bearer token for login or other authenticated routes.
+
+## Idempotency-Key Header on /claim
+
+The `POST /api/daily-streak/claim` endpoint accepts an optional `Idempotency-Key` header. Key behaviors:
+
+- A fresh key per click makes accidental retries safe
+- The same key on a second request returns the original response with no second credit
+- If no key is provided, the server generates one from `userId + Date.now()` or the `Idempotency-Key` body field
+- Protection is enforced at the database level via a unique sparse index on `{ userId: 1, idempotencyKey: 1 }`

@@ -11,6 +11,7 @@
   passwordHash: String (required),
   role: Enum ['user', 'admin'] (default: 'user'),
   isActive: Boolean (default: true),
+  googleId: String,
   createdAt: Date
 }
 ```
@@ -46,7 +47,7 @@
 }
 ```
 
-**Notes:** Singleton config — only one active doc expected. Upsert on `{} `filter.
+**Notes:** Singleton config — only one active doc expected. Upsert on `{}` filter.
 
 ### StreakReward
 
@@ -138,8 +139,8 @@
 
 ```
 StreakClaim → rewardId → StreakReward
-         ↓
-   transactionId → WalletTransaction → Wallet.balance
+      ↓
+  transactionId → WalletTransaction → Wallet.balance
 ```
 
 **Traceability path:**

@@ -15,7 +15,7 @@ This document outlines the security considerations and threat mitigations for th
   - Timer/unlock timing
   - Missed-day detection
   - User identity
-- **Enforcement:** Every route validates server-derived values only. Zod schemas use `strict: true` and `stripUnknown: true` to ignore any client-sent `streak`, `reward`, `amount`, `currency`, `userId`, `cycleId` fields.
+- **Enforcement:** Every route validates server-derived values only. Express-validator schemas use `strict: true` and `stripUnknown: true` to ignore any client-sent `streak`, `reward`, `amount`, `currency`, `userId`, `cycleId` fields.
 - **Audit:** All claims are logged with `AUDIT_LOG` entries including `ip`, `userAgent`, and `requestId`.
 
 ### 1.2 Fake Payloads
@@ -28,7 +28,7 @@ This document outlines the security considerations and threat mitigations for th
 ### 1.3 Clock Change (Browser Time)
 
 - **Risk:** User changes their device clock to claim rewards early or reset streaks.
-- **Mitigation:** All time decisions use `server time` through `utils/clock.js -> now()`. The browser's `Date.now()` is **never** used for business logic. The timer in the frontend uses a `clockOffset` computed once on mount: `new Date(data.serverTime).getTime() - Date.now()`, and all countdown logic uses `data.serverTime` from the backend, not the device clock.
+- **Mitigation:** All time decisions use `server time` through `utils/clock.js -> now()`. The browser's `Date.now()` is **never** used for business logic. The frontend uses a `clockOffset` computed once on mount: `new Date(data.serverTime).getTime() - Date.now()`, and all countdown logic uses `data.serverTime` from the backend, not the device clock.
 
 ## 2. Authorization & Isolation
 
@@ -47,12 +47,12 @@ This document outlines the security considerations and threat mitigations for th
 - **Risk:** Automated claims or credential stuffing.
 - **Mitigation:**
   - Global `express-rate-limit`: max 100 requests per 15 minutes.
-  - Stricter limits on `/api/auth` and `/api/daily-streak/claim` (the global limiter applies, but you can add route-specific overrides if needed).
+  - Stricter limits on `/api/auth` and `/api/daily-streak/claim` (the global limiter applies).
   - Idempotency key protection: same `Idempotency-Key` header returns the original response with no second credit.
 
 ## 3. Input Validation & Sanitization
 
-### 3.1 Zod/Express-Validator Schemas
+### 3.1 Express-Validator Schemas
 
 - Every endpoint uses validation middleware:
   - Register/login: `email` must be valid email, `password` min 6 chars
@@ -71,8 +71,8 @@ This document outlines the security considerations and threat mitigations for th
 | Endpoint                  | Limit                               |
 | ------------------------- | ----------------------------------- |
 | Global                    | 100 requests per 15 minutes         |
-| `/api/auth/*`             | Stricter (configured in middleware) |
-| `/api/daily-streak/claim` | Stricter (configured in middleware) |
+| `/api/auth/*`             | Stricter (20/15min production)    |
+| `/api/daily-streak/claim` | Stricter (20/min per user production)|
 
 ## 5. Request IDs
 
@@ -108,5 +108,4 @@ This document outlines the security considerations and threat mitigations for th
 ## 10. Data Integrity
 
 - Unique indexes prevent duplicate claims at the DB level
-- Version field on `StreakCycle` for optimistic concurrency (can be extended)
 - Wallet balances are atomic — `$inc` operations are single-command

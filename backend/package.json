@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node seed/seed.js",
-    "test": "jest --runInBand --forceExit"
+    "test": "jest --runInBand --forceExit",
+    "test:report": "jest --runInBand --forceExit --verbose"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

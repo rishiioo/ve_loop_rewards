@@ -54,7 +54,7 @@ npm run dev
 # 6. Start the frontend
 cd ../frontend
 npm run dev
-# Vite dev server on http://localhost:3000
+# Next.js dev server on http://localhost:3000
 ```
 
 ### Demo Credentials
@@ -69,6 +69,9 @@ npm run dev
 - `POST /api/auth/login` — Login (returns JWT token)
 - `POST /api/auth/google` — Google Sign-In (returns JWT token)
 - `GET /api/auth/me` — Get current user (requires token)
+- `POST /api/auth/forgot-password` — Request password reset link (body: { email })
+- `GET /api/auth/reset-password` — Verify reset token (query: token)
+- `POST /api/auth/reset-password` — Set new password (body: { token, newPassword })
 
 ### Streak (all require JWT)
 - `GET /api/daily-streak` — Full streak state
@@ -139,17 +142,19 @@ Tests cover:
    - `JWT_SECRET`
    - `NODE_ENV=production`
    - `FRONTEND_URL` (your Vercel URL)
-   - `NEXT_PUBLIC_API_URL` (your API base)
    - `DEFAULT_START_BALANCE` (default 0)
 2. Deploy — automatically runs `npm start`
 3. Ensure MongoDB is a replica set (Atlas provides this natively)
+4. **Remove `NEXT_PUBLIC_API_URL` from backend env vars — it belongs in the frontend deployment**
 
 ### Frontend (Vercel)
-1. Set `NEXT_PUBLIC_API_URL` env var to your backend URL
+1. Set `NEXT_PUBLIC_API_URL` env var to your backend URL (no `/api` suffix, e.g. `https://ve-loop-rewards.onrender.com`)
 2. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` env var
 3. Deploy — connects to live backend
+4. **Do NOT set `NEXT_PUBLIC_API_URL` in the backend (Render) env list**
+5. **Remove the `/api` rewrite from Vercel dashboard — requests go directly to the backend URL**
 
-## Known Limitations
+## API Endpoints
 - Gift card fulfillment and real CPA ad network are out of scope
 - Wallet transactions are recorded but actual ad network integration not implemented
 - Dev time-travel routes must NOT be mounted in production
@@ -164,9 +169,11 @@ ve_loop_rewards/
 │   ├── tests/         # Jest tests
 │   ├── .env.example
 │   └── package.json
-├── frontend/          # React + Vite + TypeScript
-│   ├── index.html
-│   └── src/ (components, services)
+├── frontend/          # Next.js 16 + React 19 App Router
+│   ├── app/
+│   ├── components/
+│   ├── services/
+│   └── public/
 ├── docs/              # Documentation
 │   ├── API_DOCUMENTATION.md
 │   ├── DATABASE.md

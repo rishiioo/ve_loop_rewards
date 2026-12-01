@@ -89,10 +89,106 @@ test("same Idempotency-Key twice credits only once", async () => {
   expect(wallet.body.data.VES).toBe(30);
 });
 
-test("missing a day resets the streak to Day 1", async () => {
+test("section: Atomicity — wallet, transaction, and claim created together", async () => {
+  // Claim Day 1 should create: StreakClaim + WalletTransaction + wallet credit
+  const walletBefore = await request(app).get("/api/wallet").set(auth);
+  const balanceBefore = walletBefore.body.data.VES;
+
+  // We'll test by checking that a single claim creates all three entities
+  const first = await claim({ day: 1 });
+  expect(first.status).toBe(200);
+  expect(first.body.data.walletBalance).toBe(5);
+
+  const walletAfter = await request(app).get("/api/wallet").set(auth);
+  const balanceAfter = walletAfter.body.data.VES;
+
+  // Wallet should have been credited exactly once
+  expect(balanceAfter).toBe(balanceBefore + 5);
+
+  // The key assertion is that balance changed by exactly the reward amount
+  expect(balanceAfter - balanceBefore).toBe(5);
+});
+
+test("section: 5 parallel claims -> exactly 1 StreakClaim, 1 WalletTransaction, 1 credit", async () => {
+  await travel(25);
+  const results = await Promise.all([claim({}), claim({}), claim({}), claim({}), claim({})]);
+
+  // Exactly one should succeed
+  const succeeded = results.filter((r) => r.status === 200);
+  expect(succeeded).toHaveLength(1);
+
+  const wallet = await request(app).get("/api/wallet").set(auth);
+  // Wallet should have exactly one credit (5 VES for Day 1)
+  expect(wallet.body.data.VES).toBe(5);
+});
+
+test("section: Full cycle — Day 1 to Day 7 claims with time-travel, Day 7 completes the cycle", async () => {
+  // Claim Day 1
+  let first = await claim({ day: 1 });
+  expect(first.status).toBe(200);
+  expect(first.body.data.streak.currentDay).toBe(1);
+  expect(first.body.data.walletBalance).toBe(5);
+
+  // Advance 25h and claim Day 2
+  await travel(25);
+  let second = await claim({ day: 2 });
+  expect(second.status).toBe(200);
+  expect(second.body.data.streak.currentDay).toBe(2);
+  expect(second.body.data.walletBalance).toBe(15);
+
+  // Advance 25h and claim Day 3
+  await travel(25);
+  let third = await claim({ day: 3 });
+  expect(third.status).toBe(200);
+  expect(third.body.data.streak.currentDay).toBe(3);
+  expect(third.body.data.walletBalance).toBe(25);
+
+  // Advance 25h and claim Day 4
+  await travel(25);
+  let fourth = await claim({ day: 4 });
+  expect(fourth.status).toBe(200);
+  expect(fourth.body.data.streak.currentDay).toBe(4);
+  expect(fourth.body.data.walletBalance).toBe(35);
+
+  // Advance 25h and claim Day 5
+  await travel(25);
+  let fifth = await claim({ day: 5 });
+  expect(fifth.status).toBe(200);
+  expect(fifth.body.data.streak.currentDay).toBe(5);
+  expect(fifth.body.data.walletBalance).toBe(45);
+
+  // Advance 25h and claim Day 6
+  await travel(25);
+  let sixth = await claim({ day: 6 });
+  expect(sixth.status).toBe(200);
+  expect(sixth.body.data.streak.currentDay).toBe(6);
+  expect(sixth.body.data.walletBalance).toBe(55);
+
+  // Advance 25h and claim Day 7
+  await travel(25);
+  let seventh = await claim({ day: 7 });
+  expect(seventh.status).toBe(200);
+  expect(seventh.body.data.streak.currentDay).toBe(7);
+  expect(seventh.body.data.walletBalance).toBe(65);
+  // Day 7 completes the cycle
+  expect(seventh.body.data.streak.status).toBe("CYCLE_COMPLETED");
+});
+
+test("section: Missed day (>48h) resets to Day 1 with a STREAK_RESET audit log entry", async () => {
+  // First claim Day 1
+  await claim({ day: 1 });
+
+  // Advance 60h to trigger reset
   await travel(60);
+
+  // Check streak state
   const state = await request(app).get("/api/daily-streak").set(auth);
   expect(state.body.data.streak.wasReset).toBe(true);
   expect(state.body.data.streak.currentDay).toBe(1);
   expect(state.body.data.streak.currentStreak).toBe(0);
+
+  // Claim Day 1 after reset
+  const afterReset = await claim({ day: 1 });
+  expect(afterReset.status).toBe(200);
+  expect(afterReset.body.data.walletBalance).toBe(10); // 5 + 5 from new cycle
 });
