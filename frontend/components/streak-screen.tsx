@@ -202,15 +202,9 @@ export function StreakScreen() {
       // First call getStatus() to confirm availability from backend, then mutate full state
       void (async () => {
         try {
-          const status = await (
-            await import("@/services/streakApi")
-          ).getStatus(data?.streak.userId || "");
+          const status = await (await import("@/services/streakApi")).getStatus();
           // mutate with fresh state after confirming status
-          void mutate(
-            await (
-              await import("@/services/streakApi")
-            ).getStreakState(data?.streak.userId || ""),
-          );
+          void mutate(await (await import("@/services/streakApi")).getStreak());
         } catch (e) {
           // fallback: just mutate if getStatus fails
           void mutate();

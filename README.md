@@ -1,5 +1,11 @@
 # VELoop Rewards — Daily Streak System
 
+## Live Links
+- GitHub: https://github.com/rishiioo/ve_loop_rewards
+- Frontend: https://ve-loop-rewards-alpha.vercel.app
+- Backend API health check: https://ve-loop-rewards.onrender.com/api/health
+- Note: Render's free tier sleeps, so the first request may take about 50s.
+
 ## MERN Internship Project
 
 This project provides the complete backend for the VELoop Rewards Daily Streak System, built with Node.js, Express, MongoDB (Mongoose), and JWT authentication. The backend connects to a Next.js 16 + React 19 frontend.
@@ -62,6 +68,12 @@ npm run dev
 - **Password:** `Demo@1234`
 - **Wallet:** 120 VES starting balance
 
+## Known Limitations
+- Gift card fulfillment and real CPA ad network are out of scope
+- Wallet transactions are recorded but actual ad network integration not implemented
+- Dev time-travel routes must NOT be mounted in production
+- Idempotency keys are per-session; session reset invalidates keys
+
 ## API Endpoints
 
 ### Auth
@@ -95,16 +107,6 @@ Running `npm run seed` creates:
 2. **7 StreakReward docs:** Day 1-7 with VES/INR rewards, coins, gift cards, crown (ultimate)
 3. **Demo user:** `demo@veloop.test / Demo@1234` with wallet 120 VES
 4. **Initial cycle:** Cycle #1 ACTIVE for demo user
-
-## Security
-
-- **Backend is the single source of truth:** Client never controls streaks, rewards, timers, or wallet state
-- **JWT auth:** All streak routes require valid Bearer token; user ID from JWT only
-- **Rate limits are global 300/15min in production (2000 in dev), auth 20/15min in production, claim 20/min per user**
-- **Input validation:** express-validator on every endpoint (no Zod); strict/strip schemas ignore client-sent streak/reward/amount/currency/userId/cycleId
-- **Helmet + CORS:** Secure headers, CORS limited to FRONTEND_URL
-- **No secret leakage:** Central error handler masks MongoServerError/CastError details
-- **Dev time-travel:** Only available when `NODE_ENV !== 'production'` and `ENABLE_DEV_TIME_TRAVEL=true`
 
 ## Testing
 
@@ -152,25 +154,7 @@ Tests cover:
 2. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` env var
 3. Deploy — connects to live backend
 4. **Do NOT set `NEXT_PUBLIC_API_URL` in the backend (Render) env list**
-5. **Remove the `/api` rewrite from Vercel dashboard — requests go directly to the backend URL**
-
-## Known Limitations
-- Gift card fulfillment and real CPA ad network are out of scope
-- Wallet transactions are recorded but actual ad network integration not implemented
-- Dev time-travel routes must NOT be mounted in production
-- Idempotency keys are per-session; session reset invalidates keys
-
-## API Endpoints
-- Gift card fulfillment and real CPA ad network are out of scope
-- Wallet transactions are recorded but actual ad network integration not implemented
-- Dev time-travel routes must NOT be mounted in production
-- Idempotency keys are per-session; session reset invalidates keys
-
-## Live Links
-- GitHub: https://github.com/rishiioo/ve_loop_rewards
-- Frontend: https://ve-loop-rewards-alpha.vercel.app
-- Backend API health check: https://ve-loop-rewards.onrender.com/api/health
-- Note: Render's free tier sleeps, so the first request may take about 50s.
+5. **Requests go directly to the backend URL; no rewrite is needed.**
 
 ## Running Both Sides
 
@@ -184,4 +168,4 @@ npm run dev
 cd frontend
 npm run dev
 # -> http://localhost:3000
-``` 
+```

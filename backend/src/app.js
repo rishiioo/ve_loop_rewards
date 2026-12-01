@@ -41,7 +41,7 @@ app.use(
   cors({
     origin(origin, callback) {
       if (isOriginAllowed(origin)) return callback(null, true);
-      return callback(new Error("CORS_BLOCKED"));
+      return callback(null, { success: false, code: "CORS_BLOCKED", message: "Origin not allowed" });
     },
     credentials: false,
   }),
