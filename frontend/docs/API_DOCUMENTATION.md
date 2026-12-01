@@ -2,7 +2,7 @@
 
 ## Base URL
 
-`http://localhost:5000/api` (or `VITE_API_URL` from env)
+`http://localhost:5000/api` (or `NEXT_PUBLIC_API_URL` from env)
 
 ## Authentication
 

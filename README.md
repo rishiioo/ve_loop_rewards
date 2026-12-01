@@ -2,7 +2,7 @@
 
 ## MERN Internship Project
 
-This project provides the complete backend for the VELoop Rewards Daily Streak System, built with Node.js, Express, MongoDB (Mongoose), and JWT authentication. The backend connects to an existing Next.js 16 + React 19 frontend.
+This project provides the complete backend for the VELoop Rewards Daily Streak System, built with Node.js, Express, MongoDB (Mongoose), and JWT authentication. The backend connects to a Next.js 16 + React 19 frontend.
 
 ## Architecture
 
@@ -147,7 +147,7 @@ Tests cover:
 ### Frontend (Vercel)
 1. Set `NEXT_PUBLIC_API_URL` env var to your backend URL
 2. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` env var
-2. Deploy — connects to live backend
+3. Deploy — connects to live backend
 
 ## Known Limitations
 - Gift card fulfillment and real CPA ad network are out of scope

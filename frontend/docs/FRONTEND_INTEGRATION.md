@@ -2,16 +2,16 @@
 
 ## Base URL
 
-All API calls should use `VITE_API_URL` from your environment variables.
+All API calls should use `NEXT_PUBLIC_API_URL` from your environment variables.
 
 Default: `http://localhost:5000/api`
 
 Set in `.env`:
 
 ````
-VITE_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
 
-All API calls should use `VITE_API_URL` from your environment variables.
+All API calls should use `NEXT_PUBLIC_API_URL` from your environment variables.
 
 Default: `http://localhost:5000/api`
 
@@ -113,7 +113,7 @@ To test missed-day detection:
 3. **Claim handler calls `/api/daily-streak/claim`** with Bearer token (see `handleClaim` above)
 4. **After successful claim, mutate/refetch** so the UI updates with the new state
 5. **Use `/api/daily-streak/status`** when the countdown hits zero to get fresh `nextClaimAt`
-6. **`VITE_API_URL`** must be set in your frontend `.env`
+6. **`NEXT_PUBLIC_API_URL`** must be set in your frontend `.env`
 
 The `StreakData` type from `streak-screen.tsx` line 12 must match the backend response fields exactly:
 
@@ -236,6 +236,6 @@ await mutate(yourFn(), {
 });
 ```
 
-VITE_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
 
 # Frontend Integration Guide
