@@ -1,5 +1,5 @@
-import { AppRouter } from '@/components/app-router'
+import { AppRouter } from "@/components/app-router";
 
 export default function LoginPage() {
-  return <AppRouter />
+  return <AppRouter />;
 }

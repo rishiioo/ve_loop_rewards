@@ -1,14 +1,17 @@
 # API Documentation
 
 ## Base URL
+
 `http://localhost:5000/api` (or `NEXT_PUBLIC_API_URL` from env)
 
 ## Authentication
 
 ### POST /api/auth/register
+
 Register a new user.
 
 **Request:**
+
 ```json
 {
   "name": "John Doe",
@@ -18,6 +21,7 @@ Register a new user.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -32,9 +36,11 @@ Register a new user.
 ```
 
 ### POST /api/auth/login
+
 Login user.
 
 **Request:**
+
 ```json
 {
   "email": "john@example.com",
@@ -43,6 +49,7 @@ Login user.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -57,9 +64,11 @@ Login user.
 ```
 
 ### POST /api/auth/google
+
 Google Sign-In with ID token.
 
 **Request:**
+
 ```json
 {
   "credential": "eyJhbGciOiJSUzI1NiIs..."
@@ -67,6 +76,7 @@ Google Sign-In with ID token.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -82,16 +92,18 @@ Google Sign-In with ID token.
 
 **Error Responses:**
 
-| Status | Code | Message |
-|---|---|---|
-| 400 | VALIDATION_ERROR | "Google credential is required." |
-| 401 | INVALID_GOOGLE_TOKEN | "Google sign-in failed." |
-| 403 | USER_DISABLED | "Your account is disabled." |
+| Status | Code                 | Message                          |
+| ------ | -------------------- | -------------------------------- |
+| 400    | VALIDATION_ERROR     | "Google credential is required." |
+| 401    | INVALID_GOOGLE_TOKEN | "Google sign-in failed."         |
+| 403    | USER_DISABLED        | "Your account is disabled."      |
 
 ### GET /api/auth/me
+
 Get current user info.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -107,9 +119,11 @@ Get current user info.
 ## Streak API
 
 ### GET /api/daily-streak
+
 Get full streak state.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -141,22 +155,107 @@ Get full streak state.
       "subtitle": "Amazon Gift Card"
     },
     "rewards": [
-      { "day": 1, "status": "CLAIMED", "badge": null, "isUltimate": false, "reward": { "amount": 5, "currency": "VES", "title": "Daily Reward", "subtitle": "5 VEs", "assetType": "coin" } },
-      { "day": 2, "status": "CLAIMED", "badge": null, "isUltimate": false, "reward": { "amount": 10, "currency": "VES", "title": "Daily Reward", "subtitle": "10 VEs", "assetType": "coin" } },
-      { "day": 3, "status": "CLAIMED", "badge": null, "isUltimate": false, "reward": { "amount": 15, "currency": "VES", "title": "Daily Reward", "subtitle": "15 VEs", "assetType": "coin" } },
-      { "day": 4, "status": "TODAY", "badge": null, "reward": { "amount": 1, "currency": "INR", "title": "Daily Reward", "subtitle": "Amazon Gift Card", "assetType": "gift" } },
-      { "day": 5, "status": "LOCKED", "badge": "Gift Card", "isUltimate": false, "reward": { "amount": 2, "currency": "INR", "title": "Daily Reward", "subtitle": "Amazon Gift Card", "assetType": "gift-card" } },
-      { "day": 6, "status": "LOCKED", "badge": "Coin", "isUltimate": false, "reward": { "amount": 30, "currency": "VES", "title": "Daily Reward", "subtitle": "30 VEs", "assetType": "coin" } },
-      { "day": 7, "status": "LOCKED", "badge": "VIP", "isUltimate": true, "reward": { "amount": 5, "currency": "INR", "title": "Ultimate Reward", "subtitle": "Amazon Gift Card", "assetType": "crown" } }
+      {
+        "day": 1,
+        "status": "CLAIMED",
+        "badge": null,
+        "isUltimate": false,
+        "reward": {
+          "amount": 5,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "5 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 2,
+        "status": "CLAIMED",
+        "badge": null,
+        "isUltimate": false,
+        "reward": {
+          "amount": 10,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "10 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 3,
+        "status": "CLAIMED",
+        "badge": null,
+        "isUltimate": false,
+        "reward": {
+          "amount": 15,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "15 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 4,
+        "status": "TODAY",
+        "badge": null,
+        "reward": {
+          "amount": 1,
+          "currency": "INR",
+          "title": "Daily Reward",
+          "subtitle": "Amazon Gift Card",
+          "assetType": "gift"
+        }
+      },
+      {
+        "day": 5,
+        "status": "LOCKED",
+        "badge": "Gift Card",
+        "isUltimate": false,
+        "reward": {
+          "amount": 2,
+          "currency": "INR",
+          "title": "Daily Reward",
+          "subtitle": "Amazon Gift Card",
+          "assetType": "gift-card"
+        }
+      },
+      {
+        "day": 6,
+        "status": "LOCKED",
+        "badge": "Coin",
+        "isUltimate": false,
+        "reward": {
+          "amount": 30,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "30 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 7,
+        "status": "LOCKED",
+        "badge": "VIP",
+        "isUltimate": true,
+        "reward": {
+          "amount": 5,
+          "currency": "INR",
+          "title": "Ultimate Reward",
+          "subtitle": "Amazon Gift Card",
+          "assetType": "crown"
+        }
+      }
     ]
   }
 }
 ```
 
 ### GET /api/daily-streak/status
+
 Lightweight status.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -175,9 +274,11 @@ Lightweight status.
 ```
 
 ### POST /api/daily-streak/claim
+
 Claim daily reward.
 
 **Request (body optional):**
+
 ```json
 {
   "day": 1
@@ -185,6 +286,7 @@ Claim daily reward.
 ```
 
 **Success Response:**
+
 ```json
 {
   "success": true,
@@ -210,25 +312,28 @@ Claim daily reward.
 
 **Error Responses:**
 
-| Status | Code | Message |
-|---|---|---|
-| 401 | UNAUTHENTICATED | "Please log in to continue." |
-| 401 | INVALID_CREDENTIALS | "Invalid email or password." |
-| 409 | ALREADY_CLAIMED | "This reward has already been claimed." |
-| 409 | NOT_YET_AVAILABLE | "Your next reward is not available yet." |
-| 409 | STREAK_RESET | "Your streak has been reset. Start again from Day 1." |
-| 409 | INVALID_DAY | "Cannot claim Day N. Previous day must be claimed first." |
-| 422 | VALIDATION_ERROR | "Invalid request data." |
-| 500 | SERVER_ERROR | "Unable to process your reward. Please try again." |
+| Status | Code                | Message                                                   |
+| ------ | ------------------- | --------------------------------------------------------- |
+| 401    | UNAUTHENTICATED     | "Please log in to continue."                              |
+| 401    | INVALID_CREDENTIALS | "Invalid email or password."                              |
+| 409    | ALREADY_CLAIMED     | "This reward has already been claimed."                   |
+| 409    | NOT_YET_AVAILABLE   | "Your next reward is not available yet."                  |
+| 409    | STREAK_RESET        | "Your streak has been reset. Start again from Day 1."     |
+| 409    | INVALID_DAY         | "Cannot claim Day N. Previous day must be claimed first." |
+| 422    | VALIDATION_ERROR    | "Invalid request data."                                   |
+| 500    | SERVER_ERROR        | "Unable to process your reward. Please try again."        |
 
 ### GET /api/daily-streak/history
+
 Get paginated claim history.
 
 **Query Parameters:**
+
 - `page`: number (default: 1)
 - `limit`: number (default: 20)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -262,9 +367,11 @@ Get paginated claim history.
 ```
 
 ### POST /api/daily-streak/ack-reset
+
 Acknowledge streak reset.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -277,9 +384,11 @@ Acknowledge streak reset.
 ## Wallet API
 
 ### GET /api/wallet
+
 Get wallet balances.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -293,9 +402,11 @@ Get wallet balances.
 ## Health
 
 ### GET /api/health
+
 Check if API is healthy.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -308,7 +419,7 @@ Check if API is healthy.
 To use Google Sign-In, configure the following:
 
 1. **Google Cloud Console**: Create OAuth 2.0 Web application credentials at <https://console.cloud.google.com/>
-2. **Authorized JavaScript origins**: 
+2. **Authorized JavaScript origins**:
    - `http://localhost:3000` (development)
    - Your production Vercel URL (e.g., `https://ve-loop-rewards.vercel.app`)
 3. **No redirect URIs are needed** — this flow uses the ID-token approach instead of the redirect flow
@@ -319,9 +430,11 @@ To use Google Sign-In, configure the following:
 ## Forgot Password / Reset Password
 
 ### POST /api/auth/forgot-password
+
 Send a password reset link.
 
 **Request:**
+
 ```json
 {
   "email": "user@example.com"
@@ -329,6 +442,7 @@ Send a password reset link.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -337,9 +451,11 @@ Send a password reset link.
 ```
 
 ### GET /api/auth/reset-password?token=...
+
 Validate a password reset token.
 
 **Response (valid reset token):**
+
 ```json
 {
   "success": true,
@@ -349,6 +465,7 @@ Validate a password reset token.
 ```
 
 **Response (invalid/expired token):**
+
 ```json
 {
   "success": false,
@@ -358,9 +475,11 @@ Validate a password reset token.
 ```
 
 ### POST /api/auth/reset-password
+
 Reset password with a valid token.
 
 **Request:**
+
 ```json
 {
   "token": "jwt.token.here",
@@ -369,6 +488,7 @@ Reset password with a valid token.
 ```
 
 **Success Response:**
+
 ```json
 {
   "success": true,
@@ -378,21 +498,22 @@ Reset password with a valid token.
 
 **Error Responses:**
 
-| Status | Code | Message |
-|---|---|---|
-| 400 | VALIDATION_ERROR | "Token and new password are required." |
-| 400 | INVALID_TOKEN | "Invalid or expired reset token." |
-| 400 | VALIDATION_ERROR | "Password must be between 6 and 128 characters." |
+| Status | Code             | Message                                          |
+| ------ | ---------------- | ------------------------------------------------ |
+| 400    | VALIDATION_ERROR | "Token and new password are required."           |
+| 400    | INVALID_TOKEN    | "Invalid or expired reset token."                |
+| 400    | VALIDATION_ERROR | "Password must be between 6 and 128 characters." |
 
 ## Day States
 
-| State | Description |
-|---|---|
-| **LOCKED** | The day has passed and cannot be claimed. |
-| **CLAIMED** | The day has already been claimed by the user. |
-| **TODAY** | The actionable day — the day the user can currently claim (covers the spec's `AVAILABLE`). |
+| State       | Description                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| **LOCKED**  | The day has passed and cannot be claimed.                                                  |
+| **CLAIMED** | The day has already been claimed by the user.                                              |
+| **TODAY**   | The actionable day — the day the user can currently claim (covers the spec's `AVAILABLE`). |
 
 **Day state logic:**
+
 - A streak starts with all days **LOCKED**.
 - After logging in, the first available day becomes **TODAY** (the actionable day).
 - If the user claims TODAY, it becomes **CLAIMED**.
@@ -410,6 +531,7 @@ StreakClaim → rewardId → StreakReward
 ```
 
 **Traceability path:**
+
 1. When a claim is made, a `StreakClaim` is created with a `rewardId`
 2. `rewardId` links to a `StreakReward` doc containing `amount`, `currency`, `title`, etc.
 3. The same claim also creates a `WalletTransaction` with a `transactionId`
@@ -427,16 +549,19 @@ This chain ensures full auditability: any claim can be traced from the UI state 
 ## Dev Time-Travel Offset
 
 When `NODE_ENV !== 'production'` and `ENABLE_DEV_TIME_TRAVEL=true`:
+
 - `clock.now()` returns `new Date(Date.now() + offsetMs)` where offset is set via `POST /api/dev/time-travel {hours}`
 - This offset is stored in process memory and does not persist across process restarts
 - The offset is per-process, not per-user — useful for local testing only
 - `POST /api/dev/time-reset` clears the offset
 
 When `NODE_ENV !== 'production'` and `ENABLE_DEV_TIME_TRAVEL=false`:
+
 - `clock.now()` returns the real current time
 - Dev time-travel is disabled
 
 To test missed-day detection:
+
 1. Claim Day 1: `POST /api/daily-streak/claim` (body `{ day: 1 }`)
 2. Advance time by 25 hours: `POST /api/dev/time-travel { "hours": 25 }`
 3. Fetch streak: `GET /api/daily-streak` → verify `wasReset: true`, streak reset to Day 1
@@ -449,9 +574,11 @@ To test missed-day detection:
 # Authentication
 
 ### POST /api/auth/register
+
 Register a new user.
 
 **Request:**
+
 ```json
 {
   "name": "John Doe",
@@ -461,6 +588,7 @@ Register a new user.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -475,9 +603,11 @@ Register a new user.
 ```
 
 ### POST /api/auth/login
+
 Login user.
 
 **Request:**
+
 ```json
 {
   "email": "john@example.com",
@@ -486,6 +616,7 @@ Login user.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -500,9 +631,11 @@ Login user.
 ```
 
 ### POST /api/auth/google
+
 Google Sign-In with ID token.
 
 **Request:**
+
 ```json
 {
   "credential": "eyJhbGciOiJSUzI1NiIs..."
@@ -510,6 +643,7 @@ Google Sign-In with ID token.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -525,16 +659,18 @@ Google Sign-In with ID token.
 
 **Error Responses:**
 
-| Status | Code | Message |
-|---|---|---|
-| 400 | VALIDATION_ERROR | "Google credential is required." |
-| 401 | INVALID_GOOGLE_TOKEN | "Google sign-in failed." |
-| 403 | USER_DISABLED | "Your account is disabled." |
+| Status | Code                 | Message                          |
+| ------ | -------------------- | -------------------------------- |
+| 400    | VALIDATION_ERROR     | "Google credential is required." |
+| 401    | INVALID_GOOGLE_TOKEN | "Google sign-in failed."         |
+| 403    | USER_DISABLED        | "Your account is disabled."      |
 
 ### GET /api/auth/me
+
 Get current user info.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -549,36 +685,36 @@ Get current user info.
 
 ## Streak API
 
-*(Same as above)*
+_(Same as above)_
 
 ## Wallet API
 
-*(Same as above)*
+_(Same as above)_
 
 ## Health
 
-*(Same as above)*
+_(Same as above)_
 
 ## Google OAuth Setup
 
-*(Same as above)*
+_(Same as above)_
 
 ## Forgot Password / Reset Password
 
-*(Same as above)*
+_(Same as above)_
 
 ## Day States
 
-*(Same as above)*
+_(Same as above)_
 
 ## Relationship Chain (Traceability)
 
-*(Same as above)*
+_(Same as above)_
 
 ## Partial Indexes & Concurrency
 
-*(Same as above)*
+_(Same as above)_
 
 ## Dev Time-Travel Offset
 
-*(Same as above)*
+_(Same as above)_

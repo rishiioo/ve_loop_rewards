@@ -5,26 +5,27 @@
 // All business logic in services/streak.service.js uses only clock.now().
 // Never use client-supplied timestamps.
 
-let devOffset = 0
+let devOffset = 0;
 
 const timeTravelEnabled = () =>
-  process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEV_TIME_TRAVEL === 'true'
+  process.env.NODE_ENV !== "production" &&
+  process.env.ENABLE_DEV_TIME_TRAVEL === "true";
 
-exports.timeTravelEnabled = timeTravelEnabled
+exports.timeTravelEnabled = timeTravelEnabled;
 
 exports.now = () => {
   if (timeTravelEnabled() && devOffset !== 0) {
-    return new Date(Date.now() + devOffset)
+    return new Date(Date.now() + devOffset);
   }
-  return new Date()
-}
+  return new Date();
+};
 
-exports.getDevOffset = () => devOffset
+exports.getDevOffset = () => devOffset;
 
 exports.setDevOffset = (offsetMs) => {
-  devOffset = offsetMs
-}
+  devOffset = offsetMs;
+};
 
 exports.clearDevOffset = () => {
-  devOffset = 0
-}
+  devOffset = 0;
+};

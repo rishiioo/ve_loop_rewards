@@ -9,5 +9,8 @@
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "test": "npm --prefix backend test"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
   }
 }

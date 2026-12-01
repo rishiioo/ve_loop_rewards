@@ -1,4 +1,4 @@
-const AuditLog = require('../models/AuditLog')
+const AuditLog = require("../models/AuditLog");
 
 /**
  * Log an audit event.
@@ -7,8 +7,11 @@ const AuditLog = require('../models/AuditLog')
  */
 exports.log = async (event, userId, details = {}, session) => {
   try {
-    await AuditLog.create([{ userId, event, details }], session ? { session } : undefined)
+    await AuditLog.create(
+      [{ userId, event, details }],
+      session ? { session } : undefined,
+    );
   } catch (error) {
-    console.error('Audit log failed:', error.message)
+    console.error("Audit log failed:", error.message);
   }
-}
+};

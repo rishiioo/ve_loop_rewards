@@ -29,6 +29,7 @@
   "devDependencies": {
     "jest": "^29.7.0",
     "mongodb-memory-server": "^9.1.4",
+    "prettier": "^3.10.1",
     "supertest": "^7.0.0"
   },
   "jest": {

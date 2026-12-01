@@ -1,5 +1,5 @@
-import { AppRouter } from '@/components/app-router'
+import { AppRouter } from "@/components/app-router";
 
 export default function RegisterPage() {
-  return <AppRouter />
+  return <AppRouter />;
 }

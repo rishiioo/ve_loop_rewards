@@ -1,14 +1,17 @@
 # API Documentation
 
 ## Base URL
+
 `http://localhost:5000/api` (or `VITE_API_URL` from env)
 
 ## Authentication
 
 ### POST /api/auth/register
+
 Register a new user.
 
 **Request:**
+
 ```json
 {
   "name": "John Doe",
@@ -18,6 +21,7 @@ Register a new user.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -32,9 +36,11 @@ Register a new user.
 ```
 
 ### POST /api/auth/login
+
 Login user.
 
 **Request:**
+
 ```json
 {
   "email": "john@example.com",
@@ -43,6 +49,7 @@ Login user.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -57,9 +64,11 @@ Login user.
 ```
 
 ### POST /api/auth/google
+
 Google Sign-In with ID token.
 
 **Request:**
+
 ```json
 {
   "credential": "eyJhbGciOiJSUzI1NiIs..."
@@ -67,6 +76,7 @@ Google Sign-In with ID token.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -82,16 +92,18 @@ Google Sign-In with ID token.
 
 **Error Responses:**
 
-| Status | Code | Message |
-|---|---|---|
-| 400 | VALIDATION_ERROR | "Google credential is required." |
-| 401 | INVALID_GOOGLE_TOKEN | "Google sign-in failed." |
-| 403 | USER_DISABLED | "Your account is disabled." |
+| Status | Code                 | Message                          |
+| ------ | -------------------- | -------------------------------- |
+| 400    | VALIDATION_ERROR     | "Google credential is required." |
+| 401    | INVALID_GOOGLE_TOKEN | "Google sign-in failed."         |
+| 403    | USER_DISABLED        | "Your account is disabled."      |
 
 ### GET /api/auth/me
+
 Get current user info.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -107,9 +119,11 @@ Get current user info.
 ## Streak API
 
 ### GET /api/daily-streak
+
 Get full streak state.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -141,22 +155,108 @@ Get full streak state.
       "subtitle": "Amazon Gift Card"
     },
     "rewards": [
-      { "day": 1, "status": "CLAIMED", "badge": null, "isUltimate": false, "reward": { "amount": 5, "currency": "VES", "title": "Daily Reward", "subtitle": "5 VEs", "assetType": "coin" } },
-      { "day": 2, "status": "CLAIMED", "badge": null, "isUltimate": false, "reward": { "amount": 10, "currency": "VES", "title": "Daily Reward", "subtitle": "10 VEs", "assetType": "coin" } },
-      { "day": 3, "status": "CLAIMED", "badge": null, "isUltimate": false, "reward": { "amount": 15, "currency": "VES", "title": "Daily Reward", "subtitle": "15 VEs", "assetType": "coin" } },
-      { "day": 4, "status": "TODAY", "badge": null, "isUltimate": false, "reward": { "amount": 1, "currency": "INR", "title": "Daily Reward", "subtitle": "Amazon Gift Card", "assetType": "gift" } },
-      { "day": 5, "status": "LOCKED", "badge": "Gift Card", "isUltimate": false, "reward": { "amount": 2, "currency": "INR", "title": "Daily Reward", "subtitle": "Amazon Gift Card", "assetType": "gift-card" } },
-      { "day": 6, "status": "LOCKED", "badge": "Coin", "isUltimate": false, "reward": { "amount": 30, "currency": "VES", "title": "Daily Reward", "subtitle": "30 VEs", "assetType": "coin" } },
-      { "day": 7, "status": "LOCKED", "badge": "VIP", "isUltimate": true, "reward": { "amount": 5, "currency": "INR", "title": "Ultimate Reward", "subtitle": "Amazon Gift Card", "assetType": "crown" } }
+      {
+        "day": 1,
+        "status": "CLAIMED",
+        "badge": null,
+        "isUltimate": false,
+        "reward": {
+          "amount": 5,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "5 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 2,
+        "status": "CLAIMED",
+        "badge": null,
+        "isUltimate": false,
+        "reward": {
+          "amount": 10,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "10 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 3,
+        "status": "CLAIMED",
+        "badge": null,
+        "isUltimate": false,
+        "reward": {
+          "amount": 15,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "15 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 4,
+        "status": "TODAY",
+        "badge": null,
+        "isUltimate": false,
+        "reward": {
+          "amount": 1,
+          "currency": "INR",
+          "title": "Daily Reward",
+          "subtitle": "Amazon Gift Card",
+          "assetType": "gift"
+        }
+      },
+      {
+        "day": 5,
+        "status": "LOCKED",
+        "badge": "Gift Card",
+        "isUltimate": false,
+        "reward": {
+          "amount": 2,
+          "currency": "INR",
+          "title": "Daily Reward",
+          "subtitle": "Amazon Gift Card",
+          "assetType": "gift-card"
+        }
+      },
+      {
+        "day": 6,
+        "status": "LOCKED",
+        "badge": "Coin",
+        "isUltimate": false,
+        "reward": {
+          "amount": 30,
+          "currency": "VES",
+          "title": "Daily Reward",
+          "subtitle": "30 VEs",
+          "assetType": "coin"
+        }
+      },
+      {
+        "day": 7,
+        "status": "LOCKED",
+        "badge": "VIP",
+        "isUltimate": true,
+        "reward": {
+          "amount": 5,
+          "currency": "INR",
+          "title": "Ultimate Reward",
+          "subtitle": "Amazon Gift Card",
+          "assetType": "crown"
+        }
+      }
     ]
   }
 }
 ```
 
 ### GET /api/daily-streak/status
+
 Lightweight status.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -175,9 +275,11 @@ Lightweight status.
 ```
 
 ### POST /api/daily-streak/claim
+
 Claim daily reward.
 
 **Request (body optional):**
+
 ```json
 {
   "day": 1
@@ -185,6 +287,7 @@ Claim daily reward.
 ```
 
 **Success Response:**
+
 ```json
 {
   "success": true,
@@ -210,25 +313,28 @@ Claim daily reward.
 
 **Error Responses:**
 
-| Status | Code | Message |
-|---|---|---|
-| 401 | UNAUTHENTICATED | "Please log in to continue." |
-| 401 | INVALID_CREDENTIALS | "Invalid email or password." |
-| 409 | ALREADY_CLAIMED | "This reward has already been claimed." |
-| 409 | NOT_YET_AVAILABLE | "Your next reward is not available yet." |
-| 409 | STREAK_RESET | "Your streak has been reset. Start again from Day 1." |
-| 409 | INVALID_DAY | "Cannot claim Day N. Previous day must be claimed first." |
-| 422 | VALIDATION_ERROR | "Invalid request data." |
-| 500 | SERVER_ERROR | "Unable to process your reward. Please try again." |
+| Status | Code                | Message                                                   |
+| ------ | ------------------- | --------------------------------------------------------- |
+| 401    | UNAUTHENTICATED     | "Please log in to continue."                              |
+| 401    | INVALID_CREDENTIALS | "Invalid email or password."                              |
+| 409    | ALREADY_CLAIMED     | "This reward has already been claimed."                   |
+| 409    | NOT_YET_AVAILABLE   | "Your next reward is not available yet."                  |
+| 409    | STREAK_RESET        | "Your streak has been reset. Start again from Day 1."     |
+| 409    | INVALID_DAY         | "Cannot claim Day N. Previous day must be claimed first." |
+| 422    | VALIDATION_ERROR    | "Invalid request data."                                   |
+| 500    | SERVER_ERROR        | "Unable to process your reward. Please try again."        |
 
 ### GET /api/daily-streak/history
+
 Get paginated claim history.
 
 **Query Parameters:**
+
 - `page`: number (default: 1)
 - `limit`: number (default: 20)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -262,9 +368,11 @@ Get paginated claim history.
 ```
 
 ### POST /api/daily-streak/ack-reset
+
 Acknowledge streak reset.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -277,9 +385,11 @@ Acknowledge streak reset.
 ## Wallet API
 
 ### GET /api/wallet
+
 Get wallet balances.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -293,9 +403,11 @@ Get wallet balances.
 ## Health
 
 ### GET /api/health
+
 Check if API is healthy.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -308,7 +420,7 @@ Check if API is healthy.
 To use Google Sign-In, configure the following:
 
 1. **Google Cloud Console**: Create OAuth 2.0 Web application credentials at <https://console.cloud.google.com/>
-2. **Authorized JavaScript origins**: 
+2. **Authorized JavaScript origins**:
    - `http://localhost:3000` (development)
    - Your production Vercel URL (e.g., `https://ve-loop-rewards.vercel.app`)
 3. **No redirect URIs are needed** — this flow uses the ID-token approach instead of the redirect flow

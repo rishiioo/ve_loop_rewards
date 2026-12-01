@@ -3,6 +3,7 @@
 ## Collection Schemas
 
 ### User
+
 ```javascript
 {
   name: String (required),
@@ -13,9 +14,11 @@
   createdAt: Date
 }
 ```
+
 **Indexes:** `email` (unique, sparse)
 
 ### Wallet
+
 ```javascript
 {
   userId: ObjectId (ref: User, unique, required),
@@ -26,9 +29,11 @@
   updatedAt: Date
 }
 ```
+
 **Indexes:** `userId` (unique)
 
 ### StreakConfig
+
 ```javascript
 {
   totalDays: Number (default: 7),
@@ -40,9 +45,11 @@
   createdAt: Date
 }
 ```
+
 **Notes:** Singleton config — only one active doc expected. Upsert on `{} `filter.
 
 ### StreakReward
+
 ```javascript
 {
   day: Number (required, unique),
@@ -58,9 +65,11 @@
   createdAt: Date
 }
 ```
+
 **Indexes:** `day` (unique)
 
 ### StreakCycle
+
 ```javascript
 {
   userId: ObjectId (ref: User, required),
@@ -76,9 +85,11 @@
   version: Number (default: 0)
 }
 ```
+
 **Indexes:** Compound unique partial index: `{ userId: 1, status: 1 }` (unique, sparse) — ensures one ACTIVE cycle per user.
 
 ### StreakClaim
+
 ```javascript
 {
   userId: ObjectId (ref: User, required),
@@ -96,11 +107,14 @@
   idempotencyKey: String
 }
 ```
+
 **Indexes:**
+
 - `{ userId: 1, cycleId: 1, day: 1 }` (unique) — prevents duplicate claims same day
 - `{ userId: 1, idempotencyKey: 1 }` (unique, sparse) — idempotent claim protection
 
 ### WalletTransaction
+
 ```javascript
 {
   transactionId: String (required, unique),
@@ -117,6 +131,7 @@
   createdAt: Date (default: Date.now)
 }
 ```
+
 **Indexes:** `transactionId` (unique)
 
 ## Relationship Chain (Traceability)
@@ -128,6 +143,7 @@ StreakClaim → rewardId → StreakReward
 ```
 
 **Traceability path:**
+
 1. When a claim is made, a `StreakClaim` is created with a `rewardId`
 2. `rewardId` links to a `StreakReward` doc containing `amount`, `currency`, `title`, etc.
 3. The same claim also creates a `WalletTransaction` with a `transactionId`
@@ -145,6 +161,7 @@ This chain ensures full auditability: any claim can be traced from the UI state 
 ## Dev Time-Travel Offset
 
 When `NODE_ENV !== 'production'` and `ENABLE_DEV_TIME_TRAVEL=true`:
+
 - `clock.now()` returns `new Date(Date.now() + offsetMs)` where offset is set via `POST /api/dev/time-travel {hours}`
 - This offset is stored in process memory and does not persist across process restarts
 - The offset is per-process, not per-user — useful for local testing only

@@ -1,10 +1,10 @@
-const mongoose = require('mongoose')
+const mongoose = require("mongoose");
 
 const walletSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       unique: true,
       required: true,
     },
@@ -13,7 +13,7 @@ const walletSchema = new mongoose.Schema(
       INR: { type: Number, default: 0, min: 0 },
     },
   },
-  { timestamps: true }
-)
+  { timestamps: true },
+);
 
-module.exports = mongoose.model('Wallet', walletSchema)
+module.exports = mongoose.model("Wallet", walletSchema);

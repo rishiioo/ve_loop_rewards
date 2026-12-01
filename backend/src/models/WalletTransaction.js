@@ -1,4 +1,4 @@
-const mongoose = require('mongoose')
+const mongoose = require("mongoose");
 
 const walletTransactionSchema = new mongoose.Schema(
   {
@@ -9,17 +9,17 @@ const walletTransactionSchema = new mongoose.Schema(
     },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
     },
     currency: {
       type: String,
-      enum: ['VES', 'INR'],
+      enum: ["VES", "INR"],
       required: true,
     },
     type: {
       type: String,
-      enum: ['CREDIT', 'DEBIT'],
+      enum: ["CREDIT", "DEBIT"],
       required: true,
     },
     amount: {
@@ -28,12 +28,12 @@ const walletTransactionSchema = new mongoose.Schema(
     },
     source: {
       type: String,
-      enum: ['DAILY_STREAK', 'PURCHASE', 'ADJUSTMENT', 'REFUND'],
+      enum: ["DAILY_STREAK", "PURCHASE", "ADJUSTMENT", "REFUND"],
       required: true,
     },
     rewardType: {
       type: String,
-      enum: ['VES', 'GIFT_CARD'],
+      enum: ["VES", "GIFT_CARD"],
     },
     description: {
       type: String,
@@ -58,13 +58,13 @@ const walletTransactionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['PENDING', 'COMPLETED', 'FAILED'],
-      default: 'COMPLETED',
+      enum: ["PENDING", "COMPLETED", "FAILED"],
+      default: "COMPLETED",
     },
   },
-  { timestamps: true }
-)
+  { timestamps: true },
+);
 
-walletTransactionSchema.index({ userId: 1, createdAt: -1 })
+walletTransactionSchema.index({ userId: 1, createdAt: -1 });
 
-module.exports = mongoose.model('WalletTransaction', walletTransactionSchema)
+module.exports = mongoose.model("WalletTransaction", walletTransactionSchema);

@@ -7,7 +7,8 @@ All API calls should use `VITE_API_URL` from your environment variables.
 Default: `http://localhost:5000/api`
 
 Set in `.env`:
-```
+
+````
 VITE_API_URL=http://localhost:5000/api
 
 All API calls should use `VITE_API_URL` from your environment variables.
@@ -57,11 +58,14 @@ const { data: statusData } = useSWR(
 | `NOT_YET_AVAILABLE` | `lockedAction` | "Your next reward is not available yet." |
 | `STREAK_RESET` | `resetBanner` | "Your streak has been reset. Start again from Day 1." |
 | `UNAUTHENTICATED` | redirect to login | "Please log in to continue." |
-```
-  { revalidateOnFocus: false }
+````
+
+{ revalidateOnFocus: false }
 )
+
 ### 5. History endpoint
-```tsx
+
+````tsx
 const { data } = useSWR(
   '/api/daily-streak/history?page=1&limit=20',
   async () => {
@@ -102,7 +106,8 @@ To test missed-day detection:
 4. Claim Day 1 (post-reset): should succeed, wallet increases by Day 1 reward again
 5. Reset the dev offset: `POST /api/dev/time-reset`
 6. Optional: Advance 60 hours to test the full 24h interval + 24h window reset
-```
+````
+
 1. **Auth provider wraps the app** — the `AppRouter` already uses `useAuth` from `./auth-provider`
 2. **SWR key uses `/api/daily-streak`** — not the hardcoded `streak-data.ts` import
 3. **Claim handler calls `/api/daily-streak/claim`** with Bearer token (see `handleClaim` above)
@@ -135,23 +140,28 @@ FRONTEND_URL=http://localhost:3000
 DEFAULT_START_BALANCE=0
 ENABLE_DEV_TIME_TRAVEL=false
 ```
+
 ```
 )
 ```
+
 ```
   { revalidateOnFocus: false }
 )
 ```
+
 ```
+
 ```
+
 ```
     })
-    
+
     if (res.status === 401) {
       navigate('/login', { replace: true })
       return
     }
-    
+
     if (res.status === 409) {
       const err = await res.json()
       if (err.code === 'ALREADY_CLAIMED') {
@@ -166,9 +176,9 @@ ENABLE_DEV_TIME_TRAVEL=false
       await mutate() // refetch state
       return
     }
-    
+
     if (!res.ok) throw new Error('Failed to claim reward')
-    
+
     // On success, refetch the full streak state
     await mutate()
     setClaiming(false)
@@ -178,6 +188,7 @@ ENABLE_DEV_TIME_TRAVEL=false
   }
 }
 ```
+
 ```
   useEffect(() => {
     if (!session) navigate('/login', { replace: true })
@@ -205,24 +216,26 @@ Attach the token to every request via an interceptor:
 
 ```tsx
 // In services/apiClient.ts (new file you can create)
-import useAuth from './auth-provider'
+import useAuth from "./auth-provider";
 
-const { token } = useAuth()
+const { token } = useAuth();
 
 // Create axios instance or fetch wrapper with auth header
 if (token) {
-  apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`
+  apiClient.defaults.headers.common["Authorization"] = `Bearer ${token}`;
 }
 ```
 
 Or manually in each SWR mutate call:
 
 ```tsx
-await mutate(yourFn(), { 
+await mutate(yourFn(), {
   onError: (err) => {
-    if (err.status === 401) navigate('/login', { replace: true })
-  }
-})
+    if (err.status === 401) navigate("/login", { replace: true });
+  },
+});
 ```
+
 VITE_API_URL=http://localhost:5000/api
-# Frontend Integration Guide 
+
+# Frontend Integration Guide

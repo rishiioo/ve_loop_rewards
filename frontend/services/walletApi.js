@@ -1,3 +1,3 @@
-import { request } from './apiClient'
+import { request } from "./apiClient";
 
-export const getWallet = async () => (await request('/api/wallet')).data
+export const getWallet = async () => (await request("/api/wallet")).data;
