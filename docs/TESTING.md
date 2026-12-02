@@ -1,254 +1,193 @@
 # Testing Documentation
 
+Latest automated results: [TEST_RESULTS.md](TEST_RESULTS.md)
+
 ## Test Setup
 
 ### Prerequisites
 
 - Node.js >= 18
-- MongoDB (local or Atlas)
 - `npm install` in both `backend/` and `frontend/`
+- For manual testing: a MongoDB replica set (Atlas works) and the seeded demo user
 
-### Test Runner
+### Automated Tests
 
-- `jest` (configured in `backend/package.json`)
-- Uses `mongodb-memory-server` in replica set mode (required for transactions)
-- Uses `supertest` for HTTP integration tests
-
-### Running Tests
+- Runner: `jest` (configured in `backend/package.json`)
+- Database: `mongodb-memory-server` in replica set mode (required for transactions)
+- HTTP tests: `supertest`
+- Every test registers its own user with a unique email and resets the dev clock, so tests are independent
 
 ```bash
 cd backend
-npm test
-# or
-npm test -- --verbose
+npm test                 # run all suites
+npm run test:report      # verbose output, one line per test
 ```
 
-## Test Scenarios
+The first run downloads a `mongod` binary.
 
-### 1. Normal Claim Day 1
+### Test Suites
 
-**Goal:** First claim increases wallet by config amount and creates linked transaction.
+| File | Covers |
+| --- | --- |
+| `tests/streak.test.js` | Claims, wallet credit, atomicity, parallel claims, idempotency, 7-day cycle, missed-day reset |
+| `tests/security.test.js` | 401 on protected routes, JWT tampering/expiry, user isolation, rate limiting, input validation, dev routes in production, CORS, password reset |
+| `tests/google-auth.test.js` | Google sign-in: new user, linking, disabled user, invalid token, Google-only accounts |
 
-**Steps:**
+## Manual Test Scenarios
 
-1. Register/login as demo user
-2. `GET /api/daily-streak` → verify `walletBalance: 120`, `currentDay: 1`, `canClaim: true`
-3. `POST `/api/daily-streak/claim → body `{ day: 1 }` (or no body, server derives day 1)
-4. Verify response: `success: true`, `walletBalance: 125` (120 + 5 VES)
-5. Verify `StreakClaim` doc created with `rewardId` linking to Day 1 reward
-6. Verify `WalletTransaction` created with `referenceId`, `transactionId`, `amount: 5`, `currency: "VES"`
-7. Verify `balanceBefore: 120`, `balanceAfter: 125`
+The scenarios below can be run by hand with the Postman collection in `postman/`. Scenarios that need time travel require `NODE_ENV=development` and `ENABLE_DEV_TIME_TRAVEL=true` in `backend/.env`.
 
-**Expected Result:** Wallet increased by config amount, transaction links claim → tx → balance.
+Reward amounts: Day 1 = 5 VES, Day 2 = 10 VES, Day 3 = 15 VES, Day 4 = 1 INR gift card, Day 5 = 2 INR gift card, Day 6 = 30 VES, Day 7 = 5 INR gift card.
 
-### 2. Second Claim Same Day Rejected
+Timing rules: a day unlocks 24 hours after the previous claim and stays claimable for a further 24 hours. Waiting more than 48 hours in total resets the streak to Day 1.
 
-**Goal:** No double credit; second request gets friendly error.
+### 1. Normal claim, Day 1
 
-**Steps:**
+**Goal:** the first claim increases the wallet by the configured amount and creates a linked transaction.
 
-1. After successful Day 1 claim above
-2. `POST /api/daily-streak/claim` → body `{ day: 1 }` again
-3. Verify response: 409 with `{ success: false, code: "ALREADY_CLAIMED", message: "This reward has already been claimed." }`
-4. Verify wallet balance unchanged (still 125)
-5. Verify no second `WalletTransaction` was created
+1. Log in as the demo user (`demo@veloop.test`, wallet starts at 120 VES).
+2. `GET /api/daily-streak` shows `currentDay: 1` and `canClaim: true`.
+3. `POST /api/daily-streak/claim` with body `{ "day": 1 }` (or no body; the server derives the day).
+4. The response has `success: true` and `walletBalance: 125`.
+5. A `StreakClaim` and a `WalletTransaction` (`amount: 5`, `currency: "VES"`, `balanceBefore: 120`, `balanceAfter: 125`) exist.
 
-**Expected Result:** Second claim rejected, no double credit.
+**Automated by:** "Day 1 claim credits the wallet once..." and "Atomicity".
 
-### 3. Claim Before nextClaimAt Rejected
+### 2. Second claim rejected
 
-**Goal:** Timer enforces 24h cooldown.
+**Goal:** no double credit.
 
-**Steps:**
+1. Right after the Day 1 claim, call `POST /api/daily-streak/claim` again.
+2. The response is `409` with `code: "NOT_YET_AVAILABLE"`.
+3. The wallet balance is unchanged and no second `WalletTransaction` exists.
 
-1. After Day 1 claim (which sets `nextClaimAt` to ~24h later)
-2. Immediately `POST /api/daily-streak/claim` → body `{ day: 2 }` or `{ day: 1 }`
-3. Verify response: 409 with `{ success: false, code: "NOT_YET_AVAILABLE", message: "Your next reward is not available yet." }`
-4. Verify wallet balance unchanged
+**Automated by:** "Day 1 claim credits the wallet once and a second claim is rejected".
 
-**Expected Result:** Claim rejected by timer, no credit.
+### 3. Claim before the timer is rejected
 
-### 4. Claim After Advancing Time Succeeds (Day 2)
+**Goal:** the 24-hour cooldown is enforced.
 
-**Goal:** After time advances, Day 2 becomes claimable.
+1. After the Day 1 claim, immediately claim again with `{ "day": 2 }`.
+2. The response is `409` (`NOT_YET_AVAILABLE`, or `INVALID_DAY` for a wrong day hint).
+3. The wallet balance is unchanged.
 
-**Steps:**
+**Automated by:** "client-sent amount/currency are ignored and a wrong day hint is rejected".
 
-1. After Day 1 claim, note `nextClaimAt` from the response
-2. Use dev time-travel: `POST /api/dev/time-travel { "hours": 25 }` (or wait 25h real time)
-3. `POST /api/daily-streak/claim` → body `{ day: 2 }`
-4. Verify: wallet increased by Day 2 reward (10 VES), new `currentDay: 2`, `canClaim: false` until next interval
-5. Verify `StreakClaim` and `WalletTransaction` created for Day 2
+### 4. Day 2 after advancing time
 
-**Expected Result:** Time advance enables next day claim.
+**Goal:** after the cooldown, the next day is claimable.
 
-### 5. Claim After Advancing 60h Triggers Reset
+1. After the Day 1 claim, send `POST /api/dev/time-travel` with `{ "hours": 25 }`.
+2. `POST /api/daily-streak/claim` with `{ "day": 2 }`.
+3. The wallet increases by 10 VES (balance 135 for the demo user), and a `StreakClaim` and `WalletTransaction` exist for Day 2.
 
-**Goal:** Missed-day detection resets streak to Day 1.
+**Automated by:** "after 25h Day 2 is claimable; parallel claims credit exactly once".
 
-**Steps:**
+### 5. Missed day resets the streak
 
-1. After Day 1 claim, advance time by 60h: `POST /api/dev/time-travel { "hours": 60 }`
-2. `GET /api/daily-streak` → verify `wasReset: true`, streak reset to Day 1
-3. `POST /api/daily-streak/claim` → claim Day 1 (now TODAY after reset)
-4. Verify: `walletBalance` increased by Day 1 reward again, new cycle started
-5. Verify `AuditLog` has `STREAK_RESET` event
+**Goal:** missing the claim window resets the streak to Day 1.
 
-**Expected Result:** 60h advance triggers reset → Day 1 becomes claimable again.
+1. Claim Day 1.
+2. Send `POST /api/dev/time-travel` with `{ "hours": 60 }` and do not claim.
+3. `GET /api/daily-streak` shows `wasReset: true`, `currentDay: 1`, `currentStreak: 0`.
+4. An `AuditLog` entry with `event: "STREAK_RESET"` exists.
+5. Claim Day 1 again; a new cycle starts and the wallet is credited 5 VES.
 
-### 6. Fake Reward/Amount/Currency Ignored
+Note: 25 hours is **not** a missed day. It is exactly when Day 2 becomes claimable. A reset needs more than 48 hours.
 
-**Goal:** Client-sent fields are stripped; DB values are used.
+**Automated by:** "Missed day (>48h) resets to Day 1 with a STREAK_RESET audit log entry".
 
-**Steps:**
+### 6. Fake reward, amount or currency is ignored
 
-1. `POST /api/daily-streak/claim` → body `{ day: 1, amount: 9999, currency: "VES", rewardType: "GIFT_CARD" }`
-2. Server ignores client-sent amount/currency/rewardType
-3. Verify reward comes from `StreakReward` DB config (Day 1: 5 VES coin)
-4. Verify wallet increased by 5 VES, not 9999
-5. Verify `WalletTransaction.amount: 5`
+**Goal:** the database is the source of truth.
 
-**Expected Result:** DB is source of truth; client payload ignored.
+1. `POST /api/daily-streak/claim` with `{ "day": 1, "amount": 9999, "currency": "VES", "rewardType": "GIFT_CARD" }`.
+2. The wallet increases by 5 VES, not 9999, and `WalletTransaction.amount` is 5.
 
-### 7. Two Simultaneous Claims — Exactly One Success
+**Automated by:** "client-sent amount/currency are ignored...".
 
-**Goal:** Concurrency safety — exactly one succeeds, one credit only.
+### 7. Simultaneous claims: exactly one succeeds
 
-**Steps:**
+**Goal:** concurrency safety.
 
-1. Start two parallel `POST /api/daily-streak/claim` requests for Day 1
-2. Both should complete quickly (within a few seconds)
-3. Verify: exactly one returns `success: true` with credit
-4. Verify: exactly one `WalletTransaction` created (balance increased by one credit only)
-5. Verify: the other returns 409 `ALREADY_CLAIMED` or similar friendly error
-6. Verify: no double credit in wallet
+1. Send several `POST /api/daily-streak/claim` requests in parallel.
+2. Exactly one returns `200` with a credit; the others return `409`.
+3. Exactly one `StreakClaim` and one `WalletTransaction` exist, and the wallet increased once.
 
-**Expected Result:** DB unique index ensures exactly one success; other request fails gracefully.
+**Automated by:** "5 parallel claims -> exactly 1 StreakClaim, 1 WalletTransaction, 1 credit".
 
-### 8. Same Idempotency-Key Twice → One Credit, Same Response
+### 8. Same Idempotency-Key twice
 
-**Goal:** Idempotent key returns original response on repeat.
+**Goal:** a repeated request does not credit twice.
 
-**Steps:**
+1. Claim with header `Idempotency-Key: test-key-123`.
+2. Send the same claim again with the same header.
+3. The second response is `200` with `idempotent: true` and the wallet is credited only once.
 
-1. First claim: `POST /api/daily-streak/claim` → header `Idempotency-Key: test-key-123`, body `{ day: 1 }`
-2. Verify success, wallet +5 VES
-3. Second claim: same header `Idempotency-Key: test-key-123`
-4. Verify: returns 200 with `idempotent: true` and **no second credit**
-5. Verify wallet still 125 (not 130)
+**Automated by:** "same Idempotency-Key twice credits only once".
 
-**Expected Result:** Same key = no second credit, same response.
+### 9. Full 7-day cycle
 
-### 9. Missed Day Resets to Day 1 with STREAK_RESET Audit
+**Goal:** Day 7 completes the cycle and the next claim starts a new one.
 
-**Goal:** Lazy missed-day detection on GET/claim.
+1. Claim Day 1, then for each next day send a `time-travel` of `{ "hours": 25 }` once and claim (never advance more than 47 hours in one step).
+2. After the Day 7 claim, cycle 1 has `status: "COMPLETED"` in the database.
+3. Advance 25 hours and claim again: cycle 2 starts at Day 1.
 
-**Steps:**
+VES after each claim for a fresh user: 5, 15, 30, 30, 30, 60, 60 (Days 4, 5 and 7 pay INR gift cards).
 
-1. After Day 1 claim, advance time by > claimWindowHours (e.g., 25h or 60h)
-2. `GET /api/daily-streak` → verify `wasReset: true` in response
-3. Verify `AuditLog` has `STREAK_RESET` event with `reason: "Missed day detected"`
-4. `POST /api/daily-streak/claim` → claim Day 1 (reset state)
-5. Verify new cycle started, `currentStreak: 0`, `currentDay: 1`, `canClaim: true`
+**Automated by:** "Full cycle - Day 1 to Day 7 claims with time-travel...".
 
-**Expected Result:** Lazy detection resets streak; `wasReset` true until ack.
+### 10. Unauthenticated requests
 
-### 10. Day 7 Completion Cycle Behavior
+1. Call `GET /api/daily-streak`, `POST /api/daily-streak/claim` and `GET /api/wallet` without a token.
+2. Each returns `401` with `code: "UNAUTHENTICATED"`.
 
-**Goal:** After day 7, cycle completes; next claim starts new cycle.
+**Automated by:** "No token -> 401 on every /api/daily-streak/* and /api/wallet route".
 
-**Steps:**
+### 11. User isolation
 
-1. Claim days 1 through 7 (sequential, each waiting for nextClaimAt)
-2. After Day 7 claim: verify `status: "CYCLE_COMPLETED"` in response
-3. `GET /api/daily-streak` → verify `streak.status: "CYCLE_COMPLETED"`
-4. Attempt claim immediately after nextClaimAt window opens
-5. Verify: starts fresh cycle #2 at Day 1, or if window passed, fresh cycle #2
-6. Verify `currentStreak` resets tracking appropriately
+1. Register users A and B.
+2. As A, claim with B's id in the body and query string.
+3. A's wallet is credited, B's wallet and streak are unchanged.
 
-**Expected Result:** Cycle completion reflected in response; new cycle starts.
+**Automated by:** "User A cannot see or affect user B's streak/wallet".
 
-### 11. Unauthenticated 401
+### 12. Refresh and re-login return the same state
 
-**Goal:** Missing/invalid token returns 401.
+1. Note `currentStreak`, `currentDay` and the wallet balance.
+2. Log in again with the same credentials.
+3. The state is identical.
 
-**Steps:**
+### 13. Changing the client clock has no effect
 
-1. `GET /api/daily-streak` — no auth header
-2. Verify: 401 `{ success: false, code: "UNAUTHENTICATED", message: "Please log in to continue." }`
-3. Same for `POST /api/daily-streak/claim`
-4. Same for `GET /api/wallet`
+1. Note `nextClaimAt` and `serverTime`.
+2. Change the browser or system clock.
+3. Claims are still rejected until the server's `nextClaimAt`; only server time counts.
 
-**Expected Result:** All protected routes return 401 without token.
+### 14. Rewards come from the database
 
-### 12. User A Cannot Affect User B
+1. `GET /api/daily-streak` and note Day 2 (10 VES).
+2. In MongoDB: `db.streakrewards.updateOne({ day: 2 }, { $set: { amount: 25 } })`.
+3. `GET /api/daily-streak` now shows 25 for Day 2, with no code change or restart.
 
-**Goal:** JWT-based isolation prevents cross-user access.
+### 15. Password reset
 
-**Steps:**
+1. `POST /api/auth/forgot-password` returns the same message for existing and unknown emails.
+2. `POST /api/auth/reset-password` with a valid token and a new password succeeds once.
+3. Using the same token again returns `400 INVALID_TOKEN`.
+4. A reset token cannot be used as a Bearer token (`400 INVALID_TOKEN`).
 
-1. User A logs in, gets token A
-2. User B logs in, gets token B
-3. User A calls `GET /api/daily-streak` with token B's JWT (or just user B's ID somehow)
-4. Verify: User A only sees their own data; User B's data not exposed
-5. Verify wallet balances are separate
-
-**Expected Result:** Strict user isolation; each user only sees their own data.
-
-### 13. Refresh/Re-login Returns Identical State
-
-**Goal:** Session renewal doesn't lose state.
-
-**Steps:**
-
-1. Get streak state, note `currentStreak`, `currentDay`, `walletBalance`
-2. Refresh token (login again with same credentials)
-3. Get streak state again
-4. Verify: identical state (same `currentDay`, same wallet balance, same streak)
-
-**Expected Result:** State persists across session refresh.
-
-### 14. Changing Client Clock Has No Effect
-
-**Goal:** Server clock only; browser/dev tools clock change ignored.
-
-**Steps:**
-
-1. Get streak state, note `nextClaimAt` and `serverTime`
-2. In browser DevTools, change system clock backward by 1 hour
-3. Attempt claim before `nextClaimAt` would have expired
-4. Verify: still rejected with `NOT_YET_AVAILABLE` (server time hasn't changed)
-5. Change clock forward — claim may become available when server's `nextClaimAt` is reached, but not before
-
-**Expected Result:** Client clock changes have no effect; server time is authoritative.
-
-### 15. Rewards Come from DB (change Day 2 amount → API reflects it)
-
-**Goal:** No hardcoded 7; changing DB reflects in API without code change.
-
-**Steps:**
-
-1. `GET /api/daily-streak` → note Day 2 reward: amount 10, currency VES
-2. In MongoDB: `db.streakreward.updateOne({ day: 2 }, { $set: { amount: 25 } })`
-3. `GET /api/daily-streak` → verify Day 2 now shows amount 25
-4. No code change, no restart needed (config loaded from DB on each request)
-
-**Expected Result:** DB is source of truth for rewards.
+**Automated by:** the three "Password reset" tests in `tests/security.test.js`.
 
 ## Missed-Day Time-Travel Procedure
 
-To test the missed-day reset:
+1. Seed the database and log in as the demo user.
+2. Claim Day 1: `POST /api/daily-streak/claim` with `{ "day": 1 }`.
+3. Advance the server clock by more than 48 hours: `POST /api/dev/time-travel` with `{ "hours": 60 }`.
+4. `GET /api/daily-streak` shows `wasReset: true` and the streak back at Day 1.
+5. Check that an `AuditLog` entry `STREAK_RESET` (reason "Missed day detected") was written.
+6. Claim Day 1 again; it succeeds and starts a new cycle.
+7. Restore real time: `POST /api/dev/time-reset`.
 
-1. **Seed the database** and log in as the demo user
-2. **Claim Day 1:** `POST /api/daily-streak/claim` (body `{ day: 1 }`)
-3. **Advance time by 25 hours:** `POST /api/dev/time-travel { "hours": 25 }`
-   - This sets a dev-only offset in the clock helper
-4. **Claim Day 1 again:** The missed-day detection should trigger
-   - Response: `wasReset: true`, streak reset to Day 1
-   - `AuditLog` entry: `STREAK_RESET` with `reason: "Missed day detected"`
-5. **Claim Day 1 (post-reset):** Should succeed, wallet increases by Day 1 reward again
-6. **Reset the dev offset:** `POST /api/dev/time-reset`
-   - Server clock returns to real time
-7. **Optional: Advance 60 hours** to test the full 24h interval + 24h window reset
-
-**Note:** These dev routes are ONLY mounted when `NODE_ENV !== 'production'` AND `ENABLE_DEV_TIME_TRAVEL=true`. They must not be available in production.
+**Note:** these dev routes are only mounted when `NODE_ENV` is not `production` and `ENABLE_DEV_TIME_TRAVEL=true`. They return `404` in production (covered by an automated test).
