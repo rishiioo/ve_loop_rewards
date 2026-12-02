@@ -2,7 +2,7 @@
 
 ## Base API URL
 
-The frontend uses `NEXT_PUBLIC_API_URL` for all backend requests (not `VITE_API_URL`).
+The frontend uses `NEXT_PUBLIC_API_URL` for all backend requests.
 
 - **Development:** `NEXT_PUBLIC_API_URL=http://localhost:5000`
 - **Production:** Set to your backend URL without `/api` suffix (e.g. `https://ve-loop-rewards.onrender.com`)
