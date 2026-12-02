@@ -9,7 +9,7 @@ const xss = require("xss-clean");
 const mongoSanitize = require("express-mongo-sanitize");
 
 const app = express();
-console.log("NODE_ENV =", process.env.NODE_ENV, "| TIME_TRAVEL =", process.env.ENABLE_DEV_TIME_TRAVEL);
+
 // Needed when running behind a proxy (Render / Railway / Vercel) so rate limiting sees real IPs
 if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
