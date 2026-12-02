@@ -1,5 +1,5 @@
 import { AppRouter } from "@/components/app-router";
 
-export function ForgotPasswordPage() {
+export default function ForgotPasswordPage() {
   return <AppRouter />;
 }

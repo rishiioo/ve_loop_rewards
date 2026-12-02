@@ -1,5 +1,5 @@
 import { AppRouter } from "@/components/app-router";
 
-export function ResetPasswordPage() {
+export default function ResetPasswordPage() {
   return <AppRouter />;
 }
