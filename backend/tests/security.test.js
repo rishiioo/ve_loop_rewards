@@ -1,6 +1,7 @@
 // Integration tests — run with: npm test
 // Uses an in-memory MongoDB *replica set* (needed for transactions). The first run downloads a mongod binary.
 const mongoose = require("mongoose");
+const User = mongoose.model("User");
 const request = require("supertest");
 const { MongoMemoryReplSet } = require("mongodb-memory-server");
 
@@ -11,7 +12,7 @@ let auth;
 
 beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-  process.env.MONGO_URI = replSet.getURI();
+  process.env.MONGO_URI = replSet.getUri();
   process.env.NODE_ENV = "test";
   process.env.JWT_SECRET = "test-secret";
   process.env.ENABLE_DEV_TIME_TRAVEL = "true";
@@ -24,7 +25,7 @@ beforeAll(async () => {
     .post("/api/auth/register")
     .send({
       name: "Tester",
-      email: "tester@veloop.test",
+      email: `tester${Date.now()}@veloop.test`,
       password: "Secret123",
     });
   token = res.body.token;
@@ -34,6 +35,16 @@ beforeAll(async () => {
 afterAll(async () => {
   await mongoose.disconnect();
   if (replSet) await replSet.stop();
+});
+
+afterEach(async () => {
+  // Reset streak state between tests to prevent state leakage
+  const users = await User.find({ email: { $regex: "@veloop.test$" } });
+  for (const user of users) {
+    await StreakCycle.deleteMany({ userId: user._id });
+    await StreakClaim.deleteMany({ userId: user._id });
+    await Wallet.deleteMany({ userId: user._id });
+  }
 });
 
 const travel = (hours) =>

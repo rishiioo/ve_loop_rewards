@@ -3,6 +3,7 @@
 const mongoose = require("mongoose");
 const request = require("supertest");
 const { MongoMemoryReplSet } = require("mongodb-memory-server");
+const clock = require("../src/utils/clock");
 
 let replSet;
 let app;
@@ -19,21 +20,31 @@ beforeAll(async () => {
   await require("../src/services/bootstrap.service").ensureDefaults();
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
   app = require("../src/app");
-  // /api/dev is only mounted when NODE_ENV !== 'production' (true for 'test')
-  const res = await request(app)
-    .post("/api/auth/register")
-    .send({
-      name: "Tester",
-      email: "tester@veloop.test",
-      password: "Secret123",
-    });
-  token = res.body.token;
-  auth = { Authorization: `Bearer ${token}` };
 }, 120000);
 
 afterAll(async () => {
   await mongoose.disconnect();
   if (replSet) await replSet.stop();
+});
+
+beforeEach(async () => {
+  // Clear any dev clock offset from previous tests
+  await clock.clearDevOffset();
+
+  // Register a new user to avoid state leakage between tests
+  const uniqueEmail = `u${Date.now()}${Math.random().toString(36).slice(2)}@test.com`;
+  const res = await request(app).post("/api/auth/register").send({
+    name: `User${Date.now()}`,
+    email: uniqueEmail,
+    password: "Test@1234",
+  });
+  token = res.body.token || res.body.data.token;
+  auth = { Authorization: `Bearer ${token}` };
+});
+
+afterEach(async () => {
+  // Reset the dev clock offset after each test
+  clock.clearDevOffset();
 });
 
 const travel = (hours) =>

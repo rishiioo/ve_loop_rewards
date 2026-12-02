@@ -1,8 +1,9 @@
 // Integration tests — run with: npm test
 // Uses mongodb-memory-server + supertest. verifyGoogleToken is mocked.
 const mongoose = require("mongoose");
+const User = mongoose.model("User");
 const request = require("supertest");
-const MongoMemoryServer = require("mongodb-memory-server").default;
+const { MongoMemoryReplSet } = require("mongodb-memory-server");
 
 let replSet;
 let app;
@@ -13,7 +14,7 @@ let auth;
 const mockVerifyGoogleToken = jest.fn();
 
 beforeAll(async () => {
-  replSet = await MongoMemoryServer.create();
+  replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   process.env.MONGO_URI = replSet.getUri();
   process.env.NODE_ENV = "test";
   process.env.JWT_SECRET = "test-secret";
@@ -34,7 +35,7 @@ beforeAll(async () => {
     .post("/api/auth/register")
     .send({
       name: "Tester",
-      email: "tester@veloop.test",
+      email: `tester${Date.now()}@veloop.test`,
       password: "Secret123",
     });
   token = res.body.token;
@@ -44,6 +45,16 @@ beforeAll(async () => {
 afterAll(async () => {
   await mongoose.disconnect();
   if (replSet) await replSet.stop();
+});
+
+afterEach(async () => {
+  // Reset state between tests to prevent state leakage
+  const users = await User.find({ email: { $regex: "@veloop.test$" } });
+  for (const user of users) {
+    await StreakCycle.deleteMany({ userId: user._id });
+    await StreakClaim.deleteMany({ userId: user._id });
+    await Wallet.deleteMany({ userId: user._id });
+  }
 });
 
 test("new Google user gets created with a wallet and a JWT", async () => {
