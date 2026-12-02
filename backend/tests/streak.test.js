@@ -1,5 +1,6 @@
-// Integration tests — run with: npm test
+// Integration tests — run with: npm run test:report
 // Uses an in-memory MongoDB *replica set* (needed for transactions). The first run downloads a mongod binary.
+// Every test gets a brand-new user and a reset dev clock, so tests never depend on each other.
 const mongoose = require("mongoose");
 const request = require("supertest");
 const { MongoMemoryReplSet } = require("mongodb-memory-server");
@@ -9,6 +10,9 @@ let replSet;
 let app;
 let token;
 let auth;
+let userId;
+let StreakCycle;
+let AuditLog;
 
 beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
@@ -20,6 +24,8 @@ beforeAll(async () => {
   await require("../src/services/bootstrap.service").ensureDefaults();
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
   app = require("../src/app");
+  StreakCycle = require("../src/models/StreakCycle");
+  AuditLog = require("../src/models/AuditLog");
 }, 120000);
 
 afterAll(async () => {
@@ -28,23 +34,22 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  // Clear any dev clock offset from previous tests
+  // Real time again, then a brand-new user so no state leaks between tests.
   await clock.clearDevOffset();
-
-  // Register a new user to avoid state leakage between tests
-  const uniqueEmail = `u${Date.now()}${Math.random().toString(36).slice(2)}@test.com`;
+  const email = `u${Date.now()}${Math.random().toString(36).slice(2)}@test.com`;
   const res = await request(app).post("/api/auth/register").send({
     name: `User${Date.now()}`,
-    email: uniqueEmail,
+    email,
     password: "Test@1234",
   });
-  token = res.body.token || res.body.data.token;
+  expect(res.status).toBe(201);
+  token = res.body.token;
+  userId = res.body.user.id;
   auth = { Authorization: `Bearer ${token}` };
 });
 
 afterEach(async () => {
-  // Reset the dev clock offset after each test
-  clock.clearDevOffset();
+  await clock.clearDevOffset();
 });
 
 const travel = (hours) =>
@@ -55,6 +60,7 @@ const claim = (body = {}, headers = {}) =>
     .set(auth)
     .set(headers)
     .send(body);
+const wallet = () => request(app).get("/api/wallet").set(auth);
 
 test("unauthenticated requests get 401", async () => {
   const res = await request(app).get("/api/daily-streak");
@@ -82,124 +88,104 @@ test("client-sent amount/currency are ignored and a wrong day hint is rejected",
 });
 
 test("after 25h Day 2 is claimable; parallel claims credit exactly once", async () => {
+  expect((await claim({ day: 1 })).status).toBe(200); // wallet = 5
   await travel(25);
+
   const results = await Promise.all([claim({}), claim({}), claim({})]);
   expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-  const wallet = await request(app).get("/api/wallet").set(auth);
-  expect(wallet.body.data.VES).toBe(15);
+
+  expect((await wallet()).body.data.VES).toBe(15); // 5 + 10
 });
 
 test("same Idempotency-Key twice credits only once", async () => {
+  expect((await claim({ day: 1 })).status).toBe(200); // +5
   await travel(25);
+  const second = await claim({ day: 2 });
+  expect(second.status).toBe(200); // +10
+  expect(second.body.data.walletBalance).toBe(15);
+  await travel(25);
+
+  // Day 3, same key twice: only one credit (+15).
   const a = await claim({}, { "Idempotency-Key": "key-1" });
   const b = await claim({}, { "Idempotency-Key": "key-1" });
   expect(a.status).toBe(200);
   expect(b.status).toBe(200);
   expect(b.body.data.idempotent).toBe(true);
-  const wallet = await request(app).get("/api/wallet").set(auth);
-  expect(wallet.body.data.VES).toBe(30);
+
+  expect((await wallet()).body.data.VES).toBe(30); // 5 + 10 + 15
 });
 
 test("section: Atomicity — wallet, transaction, and claim created together", async () => {
-  // Claim Day 1 should create: StreakClaim + WalletTransaction + wallet credit
-  const walletBefore = await request(app).get("/api/wallet").set(auth);
-  const balanceBefore = walletBefore.body.data.VES;
+  const before = (await wallet()).body.data.VES;
 
-  // We'll test by checking that a single claim creates all three entities
   const first = await claim({ day: 1 });
   expect(first.status).toBe(200);
   expect(first.body.data.walletBalance).toBe(5);
 
-  const walletAfter = await request(app).get("/api/wallet").set(auth);
-  const balanceAfter = walletAfter.body.data.VES;
-
-  // Wallet should have been credited exactly once
-  expect(balanceAfter).toBe(balanceBefore + 5);
-
-  // The key assertion is that balance changed by exactly the reward amount
-  expect(balanceAfter - balanceBefore).toBe(5);
+  const after = (await wallet()).body.data.VES;
+  // Credited exactly once, by exactly the reward amount.
+  expect(after - before).toBe(5);
 });
 
 test("section: 5 parallel claims -> exactly 1 StreakClaim, 1 WalletTransaction, 1 credit", async () => {
-  await travel(25);
-  const results = await Promise.all([claim({}), claim({}), claim({}), claim({}), claim({})]);
+  const results = await Promise.all([
+    claim({}),
+    claim({}),
+    claim({}),
+    claim({}),
+    claim({}),
+  ]);
 
-  // Exactly one should succeed
-  const succeeded = results.filter((r) => r.status === 200);
-  expect(succeeded).toHaveLength(1);
+  expect(results.filter((r) => r.status === 200)).toHaveLength(1);
 
-  const wallet = await request(app).get("/api/wallet").set(auth);
-  // Wallet should have exactly one credit (5 VES for Day 1)
-  expect(wallet.body.data.VES).toBe(5);
+  const StreakClaim = require("../src/models/StreakClaim");
+  const WalletTransaction = require("../src/models/WalletTransaction");
+  expect(await StreakClaim.countDocuments({ userId })).toBe(1);
+  expect(await WalletTransaction.countDocuments({ userId })).toBe(1);
+  expect((await wallet()).body.data.VES).toBe(5); // one credit of the Day 1 reward
 });
 
 test("section: Full cycle — Day 1 to Day 7 claims with time-travel, Day 7 completes the cycle", async () => {
-  // Claim Day 1
-  let first = await claim({ day: 1 });
-  expect(first.status).toBe(200);
-  expect(first.body.data.streak.currentDay).toBe(1);
-  expect(first.body.data.walletBalance).toBe(5);
+  // Days 4, 5 and 7 pay INR gift cards, so VES only grows on days 1, 2, 3 and 6.
+  const expectedVES = [5, 15, 30, 30, 30, 60, 60];
 
-  // Advance 25h and claim Day 2
-  await travel(25);
-  let second = await claim({ day: 2 });
-  expect(second.status).toBe(200);
-  expect(second.body.data.streak.currentDay).toBe(2);
-  expect(second.body.data.walletBalance).toBe(15);
+  for (let day = 1; day <= 7; day++) {
+    if (day > 1) await travel(25); // one step per day, always inside the 24-48h window
+    const res = await claim({ day });
+    expect(res.status).toBe(200);
+    if (day < 7) expect(res.body.data.streak.currentStreak).toBe(day);
+    expect((await wallet()).body.data.VES).toBe(expectedVES[day - 1]);
+  }
 
-  // Advance 25h and claim Day 3
-  await travel(25);
-  let third = await claim({ day: 3 });
-  expect(third.status).toBe(200);
-  expect(third.body.data.streak.currentDay).toBe(3);
-  expect(third.body.data.walletBalance).toBe(25);
+  // Day 7 completes the first cycle.
+  const cycle1 = await StreakCycle.findOne({ userId, cycleNumber: 1 });
+  expect(cycle1.status).toBe("COMPLETED");
 
-  // Advance 25h and claim Day 4
+  // The next claim starts cycle 2 at Day 1.
   await travel(25);
-  let fourth = await claim({ day: 4 });
-  expect(fourth.status).toBe(200);
-  expect(fourth.body.data.streak.currentDay).toBe(4);
-  expect(fourth.body.data.walletBalance).toBe(35);
-
-  // Advance 25h and claim Day 5
-  await travel(25);
-  let fifth = await claim({ day: 5 });
-  expect(fifth.status).toBe(200);
-  expect(fifth.body.data.streak.currentDay).toBe(5);
-  expect(fifth.body.data.walletBalance).toBe(45);
-
-  // Advance 25h and claim Day 6
-  await travel(25);
-  let sixth = await claim({ day: 6 });
-  expect(sixth.status).toBe(200);
-  expect(sixth.body.data.streak.currentDay).toBe(6);
-  expect(sixth.body.data.walletBalance).toBe(55);
-
-  // Advance 25h and claim Day 7
-  await travel(25);
-  let seventh = await claim({ day: 7 });
-  expect(seventh.status).toBe(200);
-  expect(seventh.body.data.streak.currentDay).toBe(7);
-  expect(seventh.body.data.walletBalance).toBe(65);
-  // Day 7 completes the cycle
-  expect(seventh.body.data.streak.status).toBe("CYCLE_COMPLETED");
+  const next = await claim({ day: 1 });
+  expect(next.status).toBe(200);
+  const cycle2 = await StreakCycle.findOne({ userId, cycleNumber: 2 });
+  expect(cycle2).not.toBeNull();
+  expect(cycle2.lastClaimedDay).toBe(1);
 });
 
 test("section: Missed day (>48h) resets to Day 1 with a STREAK_RESET audit log entry", async () => {
-  // First claim Day 1
-  await claim({ day: 1 });
+  expect((await claim({ day: 1 })).status).toBe(200);
 
-  // Advance 60h to trigger reset
+  // Advance 60h without claiming: the claim window is missed.
   await travel(60);
 
-  // Check streak state
   const state = await request(app).get("/api/daily-streak").set(auth);
   expect(state.body.data.streak.wasReset).toBe(true);
   expect(state.body.data.streak.currentDay).toBe(1);
   expect(state.body.data.streak.currentStreak).toBe(0);
 
-  // Claim Day 1 after reset
+  // The reset was written to the audit log.
+  expect(await AuditLog.countDocuments({ userId, event: "STREAK_RESET" })).toBeGreaterThan(0);
+
+  // Claim Day 1 again after the reset (new cycle): 5 + 5.
   const afterReset = await claim({ day: 1 });
   expect(afterReset.status).toBe(200);
-  expect(afterReset.body.data.walletBalance).toBe(10); // 5 + 5 from new cycle
+  expect(afterReset.body.data.walletBalance).toBe(10);
 });

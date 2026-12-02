@@ -1,6 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const rateLimit = require("express-rate-limit");
 const router = express.Router();
 
@@ -14,6 +15,15 @@ const { signToken } = require("../config/jwt");
 const { protect } = require("../middleware/auth");
 const { log } = require("../services/audit.service");
 const { verifyGoogleToken } = require("../services/google-auth.service");
+
+// Fingerprint of the current password hash. It is stored inside the reset token, so the token
+// stops working as soon as the password changes (single-use reset links).
+const pwFingerprint = (hash) =>
+  crypto
+    .createHash("sha256")
+    .update(hash || "")
+    .digest("hex")
+    .slice(0, 16);
 
 // Stricter limiter for credential endpoints (brute-force protection)
 const authLimiter = rateLimit({
@@ -35,6 +45,13 @@ const publicUser = (user) => ({
   role: user.role,
 });
 
+const invalidResetToken = (res) =>
+  res.status(400).json({
+    success: false,
+    code: "INVALID_TOKEN",
+    message: "Invalid or expired reset token.",
+  });
+
 /**
  * POST /api/auth/register
  * { name, email, password }
@@ -49,13 +66,11 @@ router.post(
 
       const existingUser = await User.findOne({ email });
       if (existingUser) {
-        return res
-          .status(409)
-          .json({
-            success: false,
-            code: "EMAIL_EXISTS",
-            message: "Email already registered.",
-          });
+        return res.status(409).json({
+          success: false,
+          code: "EMAIL_EXISTS",
+          message: "Email already registered.",
+        });
       }
 
       const passwordHash = await bcrypt.hash(password, 10);
@@ -69,13 +84,11 @@ router.post(
 
       await log("AUTH_REGISTER", user._id, { email: user.email });
 
-      res
-        .status(201)
-        .json({
-          success: true,
-          token: signToken({ id: user._id }),
-          user: publicUser(user),
-        });
+      res.status(201).json({
+        success: true,
+        token: signToken({ id: user._id }),
+        user: publicUser(user),
+      });
     } catch (error) {
       next(error);
     }
@@ -95,22 +108,18 @@ router.post("/login", authLimiter, loginValidate, async (req, res, next) => {
     const isMatch =
       user && user.passwordHash ? await user.comparePassword(password) : false;
     if (!user || !isMatch) {
-      return res
-        .status(401)
-        .json({
-          success: false,
-          code: "INVALID_CREDENTIALS",
-          message: "Invalid email or password.",
-        });
+      return res.status(401).json({
+        success: false,
+        code: "INVALID_CREDENTIALS",
+        message: "Invalid email or password.",
+      });
     }
     if (!user.isActive) {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          code: "USER_DISABLED",
-          message: "Your account is disabled.",
-        });
+      return res.status(403).json({
+        success: false,
+        code: "USER_DISABLED",
+        message: "Your account is disabled.",
+      });
     }
 
     await log("AUTH_LOGIN", user._id, { email: user.email });
@@ -133,26 +142,22 @@ router.post("/google", authLimiter, async (req, res, next) => {
   try {
     const { credential } = req.body;
     if (typeof credential !== "string" || !credential) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          code: "VALIDATION_ERROR",
-          message: "Google credential is required.",
-        });
+      return res.status(400).json({
+        success: false,
+        code: "VALIDATION_ERROR",
+        message: "Google credential is required.",
+      });
     }
 
     let g;
     try {
       g = await verifyGoogleToken(credential);
     } catch {
-      return res
-        .status(401)
-        .json({
-          success: false,
-          code: "INVALID_GOOGLE_TOKEN",
-          message: "Google sign-in failed.",
-        });
+      return res.status(401).json({
+        success: false,
+        code: "INVALID_GOOGLE_TOKEN",
+        message: "Google sign-in failed.",
+      });
     }
 
     let user = await User.findOne({
@@ -179,13 +184,11 @@ router.post("/google", authLimiter, async (req, res, next) => {
     }
 
     if (!user.isActive) {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          code: "USER_DISABLED",
-          message: "Your account is disabled.",
-        });
+      return res.status(403).json({
+        success: false,
+        code: "USER_DISABLED",
+        message: "Your account is disabled.",
+      });
     }
 
     await log(isNew ? "AUTH_REGISTER" : "AUTH_LOGIN", user._id, {
@@ -219,7 +222,10 @@ router.post("/forgot-password", authLimiter, async (req, res, next) => {
       });
     }
 
-    const user = await User.findOne({ email }).select("_id name email");
+    // +passwordHash is needed so the token can carry the password fingerprint
+    const user = await User.findOne({ email }).select(
+      "_id name email +passwordHash",
+    );
     if (!user) {
       return res.json({
         success: true,
@@ -229,12 +235,16 @@ router.post("/forgot-password", authLimiter, async (req, res, next) => {
     }
 
     const token = signToken(
-      { id: user._id, purpose: "reset-password" },
+      {
+        id: user._id,
+        purpose: "reset-password",
+        pv: pwFingerprint(user.passwordHash),
+      },
       { expiresIn: "1h" },
     );
 
     const frontendUrl = (
-      process.env.FRONTEND_URL || "https://ve-loop-rewards-ten.vercel.app"
+      process.env.FRONTEND_URL || "https://ve-loop-rewards-alpha.vercel.app"
     ).split(",")[0];
     const resetLink = `${frontendUrl}/reset-password?token=${token}`;
 
@@ -267,36 +277,40 @@ router.post("/forgot-password", authLimiter, async (req, res, next) => {
 /* ------------------------------------------------------------------------- *
  *  GET /api/auth/reset-password?token=...
  * ------------------------------------------------------------------------- */
-router.get("/reset-password", async (req, res) => {
+router.get("/reset-password", async (req, res, next) => {
   const { token } = req.query;
   if (!token) {
     return res.status(400).json({
       success: false,
       code: "MISSING_TOKEN",
-      message: "Password‑reset token is required.",
+      message: "Password-reset token is required.",
     });
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    if (payload.purpose !== "reset-password") {
-      return res.status(400).json({
-        success: false,
-        code: "INVALID_TOKEN",
-        message: "Invalid or expired reset token.",
-      });
+    let payload;
+    try {
+      payload = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (err) {
+      return invalidResetToken(res);
     }
+    if (payload.purpose !== "reset-password") {
+      return invalidResetToken(res);
+    }
+
+    // A token that was already used (password changed since) is no longer valid
+    const user = await User.findById(payload.id).select("+passwordHash");
+    if (!user || payload.pv !== pwFingerprint(user.passwordHash)) {
+      return invalidResetToken(res);
+    }
+
     return res.json({
       success: true,
       userId: payload.id,
       message: "Token is valid. Please send a POST with the new password.",
     });
-  } catch (err) {
-    return res.status(400).json({
-      success: false,
-      code: "INVALID_TOKEN",
-      message: "Invalid or expired reset token.",
-    });
+  } catch (error) {
+    next(error);
   }
 });
 
@@ -319,24 +333,20 @@ router.post("/reset-password", authLimiter, async (req, res, next) => {
     try {
       payload = jwt.verify(token, process.env.JWT_SECRET);
     } catch (verifyErr) {
-      return res.status(400).json({
-        success: false,
-        code: "INVALID_TOKEN",
-        message: "Invalid or expired reset token.",
-      });
+      return invalidResetToken(res);
     }
 
     // Reject tokens that don't have purpose: reset-password
     if (payload.purpose !== "reset-password") {
-      return res.status(400).json({
-        success: false,
-        code: "INVALID_TOKEN",
-        message: "Invalid or expired reset token.",
-      });
+      return invalidResetToken(res);
     }
 
     // Enforce password min length of 6 and max 128
-    if (newPassword.length < 6 || newPassword.length > 128) {
+    if (
+      typeof newPassword !== "string" ||
+      newPassword.length < 6 ||
+      newPassword.length > 128
+    ) {
       return res.status(400).json({
         success: false,
         code: "VALIDATION_ERROR",
@@ -344,21 +354,31 @@ router.post("/reset-password", authLimiter, async (req, res, next) => {
       });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(newPassword, salt);
-
-    const user = await User.findByIdAndUpdate(
-      payload.id,
-      { passwordHash: hashedPassword },
-      { new: true },
-    ).select("+passwordHash");
-
-    if (!user) {
+    // Single-use check: the token is only valid while the password is unchanged
+    const existing = await User.findById(payload.id).select("+passwordHash");
+    if (!existing) {
       return res.status(404).json({
         success: false,
         code: "USER_NOT_FOUND",
         message: "User not found.",
       });
+    }
+    if (payload.pv !== pwFingerprint(existing.passwordHash)) {
+      return invalidResetToken(res);
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    // Only update if the password is still the one the token was issued for
+    // (guards against two simultaneous resets with the same token)
+    const updated = await User.findOneAndUpdate(
+      { _id: payload.id, passwordHash: existing.passwordHash },
+      { passwordHash: hashedPassword },
+      { new: true },
+    );
+    if (!updated) {
+      return invalidResetToken(res);
     }
 
     return res.json({

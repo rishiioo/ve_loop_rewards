@@ -1,0 +1,305 @@
+
+> veloop-rewards-backend@1.0.0 test:report
+> jest --runInBand --forceExit --verbose
+
+[0mPOST /api/auth/register [32m201[0m 73.682 ms - 311[0m
+[0mGET /api/daily-streak [33m401[0m 0.328 ms - 81[0m
+[0mGET /api/daily-streak/status [33m401[0m 0.468 ms - 81[0m
+[0mPOST /api/daily-streak/claim [33m401[0m 0.178 ms - 81[0m
+[0mGET /api/daily-streak/history [33m401[0m 0.208 ms - 81[0m
+[0mPOST /api/daily-streak/ack-reset [33m401[0m 0.185 ms - 81[0m
+[0mGET /api/wallet [33m401[0m 0.170 ms - 81[0m
+[0mPOST /api/auth/register [32m201[0m 61.389 ms - 302[0m
+[0mPOST /api/daily-streak/claim [33m401[0m 0.371 ms - 67[0m
+[0mGET /api/wallet [33m401[0m 0.250 ms - 67[0m
+[0mPOST /api/auth/register [32m201[0m 60.694 ms - 296[0m
+[0mPOST /api/auth/register [32m201[0m 59.779 ms - 296[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 32.233 ms - 1854[0m
+[0mGET /api/wallet [33m404[0m 3.237 ms - 72[0m
+[0mGET /api/wallet [32m200[0m 2.807 ms - 41[0m
+[0mPOST /api/daily-streak/claim [33m429[0m 41.224 ms - 94[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 204.027 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 216.193 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 228.770 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 226.270 ms - 95[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 238.963 ms - 1854[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 230.486 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 241.558 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 238.908 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 237.282 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 239.739 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 241.646 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 241.507 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 253.089 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 246.474 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 254.423 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 265.301 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 264.877 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 260.829 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 257.666 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 264.794 ms - 95[0m
+[0mPOST /api/auth/register [33m400[0m 0.708 ms - 138[0m
+[0mPOST /api/auth/register [33m400[0m 0.280 ms - 177[0m
+[0mPOST /api/auth/register [33m400[0m 0.321 ms - 299[0m
+[0mPOST /api/auth/register [33m400[0m 0.305 ms - 127[0m
+[0mPOST /api/dev/time-travel [33m403[0m 1.467 ms - 137[0m
+[0mPOST /api/auth/register [32m201[0m 59.757 ms - 300[0m
+[0mPOST /api/auth/forgot-password [32m200[0m 522.571 ms - 103[0m
+[0mPOST /api/auth/forgot-password [32m200[0m 2.062 ms - 103[0m
+[0mPOST /api/auth/register [32m201[0m 63.642 ms - 299[0m
+[0mPOST /api/auth/forgot-password [32m200[0m 257.554 ms - 103[0m
+[0mGET /api/auth/reset-password?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwdXJwb3NlIjoicmVzZXQtcGFzc3dvcmQiLCJpYXQiOjE3OTYxODg1NDksImV4cCI6MTc5NjE5MjE0OX0.E_QjjiEU4Im3ATkUc4kfuwomi2dTIcRQY4ojPQx4xFs [32m200[0m 0.396 ms - 86[0m
+[0mPOST /api/auth/reset-password [33m404[0m 62.002 ms - 69[0m
+[0mPOST /api/auth/register [32m201[0m 60.658 ms - 302[0m
+[0mPOST /api/auth/login [32m200[0m 60.218 ms - 302[0m
+[0mGET /api/health [32m200[0m 0.113 ms - 43[0m
+FAIL tests/security.test.js (5.778 s)
+  √ section: No token -> 401 on every /api/daily-streak/* and /api/wallet route (32 ms)
+  √ section: Tampered/expired JWT -> 401 on every /api/daily-streak/* and /api/wallet route (78 ms)
+  × section: User A cannot see or affect user B's streak/wallet (fake userId in body or query is ignored) (188 ms)
+  × section: Rate limit: exceeding the claim limiter returns 429 with code RATE_LIMITED (299 ms)
+  √ section: Input validation: bad email, short password, missing fields, and NoSQL injection payloads are rejected with 400 (20 ms)
+  × section: /api/dev/* returns 404 when NODE_ENV=production (14 ms)
+  √ section: Password reset: forgot-password returns the same response for existing and non-existing emails (607 ms)
+  × section: Password reset: the reset token works once only (411 ms)
+  √ section: Password reset: a reset token cannot be used as a Bearer token (140 ms)
+  √ section: CORS blocked origin returns 403 and no Access-Control-Allow-Origin header (20 ms)
+
+  ● section: User A cannot see or affect user B's streak/wallet (fake userId in body or query is ignored)
+
+    TypeError: Cannot read properties of undefined (reading 'VES')
+
+    [0m [90m 140 |[39m   [36mconst[39m userBWallet [33m=[39m [36mawait[39m request(app)[33m.[39m[36mget[39m([32m"/api/wallet"[39m)[33m.[39m[36mset[39m(userBAuth)[33m;[39m
+     [90m 141 |[39m
+    [31m[1m>[22m[39m[90m 142 |[39m   expect(userAWallet[33m.[39mbody[33m.[39mdata[33m.[39m[33mVES[39m)[33m.[39mtoBe([35m5[39m)[33m;[39m
+     [90m     |[39m                                [31m[1m^[22m[39m
+     [90m 143 |[39m   expect(userBWallet[33m.[39mbody[33m.[39mdata[33m.[39m[33mVES[39m)[33m.[39mtoBe([35m0[39m)[33m;[39m [90m// User B still at 0[39m
+     [90m 144 |[39m })[33m;[39m
+     [90m 145 |[39m[0m
+
+      at Object.VES (tests/security.test.js:142:32)
+
+  ● section: Rate limit: exceeding the claim limiter returns 429 with code RATE_LIMITED
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 429
+    Received: 409
+
+    [0m [90m 156 |[39m   [90m// First 20 should succeed or be ALREADY_CLAIMED, the 21st should get 429[39m
+     [90m 157 |[39m   [36mconst[39m rateLimited [33m=[39m results[[35m20[39m][33m;[39m
+    [31m[1m>[22m[39m[90m 158 |[39m   expect(rateLimited[33m.[39mstatus)[33m.[39mtoBe([35m429[39m)[33m;[39m
+     [90m     |[39m                              [31m[1m^[22m[39m
+     [90m 159 |[39m   expect(rateLimited[33m.[39mbody[33m.[39mcode)[33m.[39mtoBe([32m"RATE_LIMITED"[39m)[33m;[39m
+     [90m 160 |[39m })[33m;[39m
+     [90m 161 |[39m[0m
+
+      at Object.toBe (tests/security.test.js:158:30)
+
+  ● section: /api/dev/* returns 404 when NODE_ENV=production
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 404
+    Received: 403
+
+    [0m [90m 191 |[39m   [90m// The dev routes should not be mounted[39m
+     [90m 192 |[39m   [36mconst[39m devRes [33m=[39m [36mawait[39m request(app)[33m.[39mpost([32m"/api/dev/time-travel"[39m)[33m.[39m[36mset[39m(auth)[33m.[39msend({ hours[33m:[39m [35m1[39m })[33m;[39m
+    [31m[1m>[22m[39m[90m 193 |[39m   expect(devRes[33m.[39mstatus)[33m.[39mtoBe([35m404[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 194 |[39m   process[33m.[39menv[33m.[39m[33mNODE_ENV[39m [33m=[39m [32m"test"[39m[33m;[39m
+     [90m 195 |[39m })[33m;[39m
+     [90m 196 |[39m[0m
+
+      at Object.toBe (tests/security.test.js:193:25)
+
+  ● section: Password reset: the reset token works once only
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+    [0m [90m 255 |[39m     [33m.[39mpost([32m"/api/auth/reset-password"[39m)
+     [90m 256 |[39m     [33m.[39msend({ token[33m:[39m resetToken[33m,[39m newPassword[33m:[39m [32m"NewSecurePass456!"[39m })[33m;[39m
+    [31m[1m>[22m[39m[90m 257 |[39m   expect(pwRes[33m.[39mstatus)[33m.[39mtoBe([35m200[39m)[33m;[39m
+     [90m     |[39m                        [31m[1m^[22m[39m
+     [90m 258 |[39m   expect(pwRes[33m.[39mbody[33m.[39msuccess)[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m 259 |[39m
+     [90m 260 |[39m   [90m// Second time with same token should fail[39m[0m
+
+      at Object.toBe (tests/security.test.js:257:24)
+
+[0mPOST /api/auth/register [32m201[0m 70.239 ms - 326[0m
+[0mGET /api/daily-streak [33m401[0m 0.165 ms - 81[0m
+[0mPOST /api/auth/register [32m201[0m 61.434 ms - 325[0m
+[0mGET /api/daily-streak [32m200[0m 10.516 ms - 1686[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 17.930 ms - 1854[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 6.458 ms - 95[0m
+[0mPOST /api/auth/register [32m201[0m 60.804 ms - 325[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 7.619 ms - 98[0m
+[0mPOST /api/auth/register [32m201[0m 60.546 ms - 325[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 17.270 ms - 1854[0m
+[0mPOST /api/dev/time-travel [32m200[0m 1.551 ms - 182[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 26.108 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 25.825 ms - 95[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 29.262 ms - 1858[0m
+[0mGET /api/wallet [32m200[0m 2.021 ms - 42[0m
+[0mPOST /api/auth/register [32m201[0m 60.282 ms - 325[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 16.910 ms - 1854[0m
+[0mPOST /api/dev/time-travel [32m200[0m 1.184 ms - 182[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 15.028 ms - 1858[0m
+[0mPOST /api/auth/register [32m201[0m 60.469 ms - 325[0m
+[0mGET /api/wallet [32m200[0m 2.750 ms - 41[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 16.674 ms - 1854[0m
+[0mGET /api/wallet [32m200[0m 1.826 ms - 41[0m
+[0mPOST /api/auth/register [32m201[0m 60.704 ms - 325[0m
+[0mPOST /api/dev/time-travel [32m200[0m 1.309 ms - 182[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 47.494 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 47.180 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 46.961 ms - 95[0m
+[0mPOST /api/daily-streak/claim [33m409[0m 46.536 ms - 95[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 51.952 ms - 1854[0m
+[0mGET /api/wallet [32m200[0m 2.593 ms - 41[0m
+[0mPOST /api/auth/register [32m201[0m 59.706 ms - 324[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 17.550 ms - 1854[0m
+[0mPOST /api/auth/register [32m201[0m 59.618 ms - 325[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 15.430 ms - 1854[0m
+[0mPOST /api/dev/time-travel [32m200[0m 1.862 ms - 182[0m
+[0mGET /api/daily-streak [32m200[0m 8.290 ms - 1685[0m
+[0mPOST /api/daily-streak/claim [32m200[0m 15.104 ms - 1856[0m
+FAIL tests/streak.test.js
+  √ unauthenticated requests get 401 (93 ms)
+  √ Day 1 claim credits the wallet once and a second claim is rejected (106 ms)
+  √ client-sent amount/currency are ignored and a wrong day hint is rejected (73 ms)
+  √ after 25h Day 2 is claimable; parallel claims credit exactly once (123 ms)
+  × same Idempotency-Key twice credits only once (103 ms)
+  √ section: Atomicity — wallet, transaction, and claim created together (91 ms)
+  √ section: 5 parallel claims -> exactly 1 StreakClaim, 1 WalletTransaction, 1 credit (127 ms)
+  × section: Full cycle — Day 1 to Day 7 claims with time-travel, Day 7 completes the cycle (83 ms)
+  √ section: Missed day (>48h) resets to Day 1 with a STREAK_RESET audit log entry (111 ms)
+
+  ● same Idempotency-Key twice credits only once
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 10
+    Received: 15
+
+    [0m [90m 104 |[39m   [36mconst[39m second [33m=[39m [36mawait[39m claim({ day[33m:[39m [35m2[39m })[33m;[39m
+     [90m 105 |[39m   expect(second[33m.[39mstatus)[33m.[39mtoBe([35m200[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 106 |[39m   expect(second[33m.[39mbody[33m.[39mdata[33m.[39mwalletBalance)[33m.[39mtoBe([35m10[39m)[33m;[39m
+     [90m     |[39m                                          [31m[1m^[22m[39m
+     [90m 107 |[39m   [90m// Advance to Day 3[39m
+     [90m 108 |[39m   [36mawait[39m travel([35m25[39m)[33m;[39m
+     [90m 109 |[39m   [90m// Claim Day 3 twice with the same Idempotency-Key[39m[0m
+
+      at Object.toBe (tests/streak.test.js:106:42)
+
+  ● section: Full cycle — Day 1 to Day 7 claims with time-travel, Day 7 completes the cycle
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+    [0m [90m 154 |[39m   [36mlet[39m first [33m=[39m [36mawait[39m claim({ day[33m:[39m [35m1[39m })[33m;[39m
+     [90m 155 |[39m   expect(first[33m.[39mstatus)[33m.[39mtoBe([35m200[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 156 |[39m   expect(first[33m.[39mbody[33m.[39mdata[33m.[39mstreak[33m.[39mcurrentDay)[33m.[39mtoBe([35m1[39m)[33m;[39m
+     [90m     |[39m                                             [31m[1m^[22m[39m
+     [90m 157 |[39m   expect(first[33m.[39mbody[33m.[39mdata[33m.[39mwalletBalance)[33m.[39mtoBe([35m5[39m)[33m;[39m
+     [90m 158 |[39m
+     [90m 159 |[39m   [90m// Advance 25h and claim Day 2[39m[0m
+
+      at Object.toBe (tests/streak.test.js:156:45)
+
+[0mPOST /api/auth/register [32m201[0m 68.875 ms - 311[0m
+[0mPOST /api/auth/google [32m200[0m 9.432 ms - 311[0m
+[0mPOST /api/auth/register [32m201[0m 61.547 ms - 302[0m
+[0mPOST /api/auth/google [32m200[0m 3.636 ms - 311[0m
+[0mGET /api/auth/me [32m200[0m 1.639 ms - 129[0m
+[0mPOST /api/auth/register [32m201[0m 60.837 ms - 302[0m
+[0mPOST /api/auth/google [32m200[0m 3.004 ms - 311[0m
+[0mPOST /api/auth/google [33m401[0m 0.168 ms - 82[0m
+[0mPOST /api/auth/login [33m400[0m 0.298 ms - 181[0m
+FAIL tests/google-auth.test.js
+  × new Google user gets created with a wallet and a JWT (19 ms)
+  × existing email/password user gets linked by email (80 ms)
+  √ disabled user gets 403 (72 ms)
+  × invalid token gets 401 (14 ms)
+  × Google-only user logging in with /login gets 401, not 500 (13 ms)
+
+  ● new Google user gets created with a wallet and a JWT
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "googleuser@veloop.test"
+    Received: "tester1796188554454@veloop.test"
+
+    [0m [90m 76 |[39m   expect(res[33m.[39mbody[33m.[39msuccess)[33m.[39mtoBe([36mtrue[39m)[33m;[39m
+     [90m 77 |[39m   expect(res[33m.[39mbody[33m.[39mtoken)[33m.[39mtoBeDefined()[33m;[39m
+    [31m[1m>[22m[39m[90m 78 |[39m   expect(res[33m.[39mbody[33m.[39muser[33m.[39memail)[33m.[39mtoBe([32m"googleuser@veloop.test"[39m)[33m;[39m
+     [90m    |[39m                               [31m[1m^[22m[39m
+     [90m 79 |[39m   [90m// Wallet should have been created[39m
+     [90m 80 |[39m   [36mconst[39m wallet [33m=[39m [36mawait[39m request(app)[33m.[39m[36mget[39m([32m"/api/wallet"[39m)[33m.[39m[36mset[39m(auth)[33m;[39m
+     [90m 81 |[39m   expect(wallet[33m.[39mbody[33m.[39mdata[33m.[39m[33mVES[39m)[33m.[39mtoBe([35m0[39m)[33m;[39m [90m// DEFAULT_START_BALANCE[39m[0m
+
+      at Object.toBe (tests/google-auth.test.js:78:31)
+
+  ● existing email/password user gets linked by email
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "existing@veloop.test"
+    Received: "tester1796188554454@veloop.test"
+
+    [0m [90m 107 |[39m   [90m// User should now have googleId set[39m
+     [90m 108 |[39m   [36mconst[39m userRes [33m=[39m [36mawait[39m request(app)[33m.[39m[36mget[39m([32m"/api/auth/me"[39m)[33m.[39m[36mset[39m(auth)[33m;[39m
+    [31m[1m>[22m[39m[90m 109 |[39m   expect(userRes[33m.[39mbody[33m.[39muser[33m.[39memail)[33m.[39mtoBe([32m"existing@veloop.test"[39m)[33m;[39m
+     [90m     |[39m                                   [31m[1m^[22m[39m
+     [90m 110 |[39m })[33m;[39m
+     [90m 111 |[39m
+     [90m 112 |[39m test([32m"disabled user gets 403"[39m[33m,[39m [36masync[39m () [33m=>[39m {[0m
+
+      at Object.toBe (tests/google-auth.test.js:109:35)
+
+  ● invalid token gets 401
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 401
+    Received: 200
+
+    [0m [90m 140 |[39m     [33m.[39mpost([32m"/api/auth/google"[39m)
+     [90m 141 |[39m     [33m.[39msend({ credential[33m:[39m [32m"invalid-token"[39m })[33m;[39m
+    [31m[1m>[22m[39m[90m 142 |[39m   expect(res[33m.[39mstatus)[33m.[39mtoBe([35m401[39m)[33m;[39m
+     [90m     |[39m                      [31m[1m^[22m[39m
+     [90m 143 |[39m   expect(res[33m.[39mbody[33m.[39mcode)[33m.[39mtoBe([32m"INVALID_GOOGLE_TOKEN"[39m)[33m;[39m
+     [90m 144 |[39m })[33m;[39m
+     [90m 145 |[39m[0m
+
+      at Object.toBe (tests/google-auth.test.js:142:22)
+
+  ● Google-only user logging in with /login gets 401, not 500
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 401
+    Received: 400
+
+    [0m [90m 162 |[39m     [33m.[39mpost([32m"/api/auth/login"[39m)
+     [90m 163 |[39m     [33m.[39msend({ email[33m:[39m [32m"googleonly@veloop.test"[39m })[33m;[39m
+    [31m[1m>[22m[39m[90m 164 |[39m   expect(res[33m.[39mstatus)[33m.[39mtoBe([35m401[39m)[33m;[39m
+     [90m     |[39m                      [31m[1m^[22m[39m
+     [90m 165 |[39m   expect(res[33m.[39mbody[33m.[39mcode)[33m.[39mtoBe([32m"INVALID_CREDENTIALS"[39m)[33m;[39m
+     [90m 166 |[39m })[33m;[39m
+     [90m 167 |[39m[0m
+
+      at Object.toBe (tests/google-auth.test.js:164:22)
+
+Test Suites: 3 failed, 3 total
+Tests:       10 failed, 14 passed, 24 total
+Snapshots:   0 total
+Time:        11.081 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
