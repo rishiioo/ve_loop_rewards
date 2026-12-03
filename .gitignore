@@ -13,3 +13,8 @@ dist/
 build/
 *.log
 .DS_Store
+
+# Next.js / misc
+.next/
+*.tsbuildinfo
+log.txt
