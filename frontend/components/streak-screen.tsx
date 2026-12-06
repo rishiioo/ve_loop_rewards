@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useSWR from "swr";
 import {
+  AlertTriangle,
   ArrowLeft,
   CalendarDays,
   Check,
@@ -249,8 +250,9 @@ export function StreakScreen() {
 
         <section className={styles.mainPanel}>
           {data.streak.wasReset && (
-            <div className={styles.resetBanner} role="status">
-              Your streak was reset. Start again from Day 1.
+            <div className={styles.resetBanner} role="status" aria-live="polite">
+              <AlertTriangle size={16} />
+              <span>Your streak was reset. Start again from Day 1.</span>
             </div>
           )}
           {friendlyError && (
@@ -349,7 +351,7 @@ export function StreakScreen() {
           </div>
 
           <div className={styles.comeBack}>
-            <Sparkles /> <span>Come back tomorrow for more rewards!</span> <Sparkles />
+            <Sparkles /> <span>Claim today's reward to start your streak!</span> <Sparkles />
           </div>
 
           <div className={styles.rewardGrid}>
@@ -405,7 +407,16 @@ export function StreakScreen() {
                           handleClaim(item);
                         }}
                       >
-                        Claim Now <ChevronRight size={15} />
+                        {item.reward.currency === "INR" ? (
+                          <>
+                            Claim ₹{item.reward.amount} <ChevronRight size={15} />
+                          </>
+                        ) : (
+                          <>
+                            Claim +{item.reward.amount} <small>VEs</small>{" "}
+                            <ChevronRight size={15} />
+                          </>
+                        )}
                       </button>
                     ) : item.status === "CLAIMED" ? (
                       <span className={`${styles.stateChip} ${styles.chipDone}`}>

@@ -216,8 +216,15 @@
   animation: fadeInUp 0.5s ease both;
 }
 .resetBanner {
-  background: rgba(255, 200, 61, 0.1);
-  border: 1px solid rgba(255, 200, 61, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 200, 61, 0.15);
+  border: 1px solid rgba(255, 200, 61, 0.55);
+  color: var(--gold);
+}
+.resetBanner svg {
+  flex-shrink: 0;
   color: var(--gold);
 }
 .messageBanner {
@@ -537,9 +544,7 @@
   animation-delay: calc(var(--i, 0) * 70ms);
   will-change: transform, border-color, box-shadow;
 }
-.rewardCard:nth-child(n + 5) {
-  grid-column: span 4;
-}
+
 .rewardCard:hover {
   transform: translateY(-8px) scale(1.03);
   border-color: rgba(169, 123, 255, 0.8);
@@ -764,7 +769,7 @@
   animation: glowPulse 3s ease-in-out infinite;
 }
 .vipCard .badge {
-  background: #7a5a10;
+  background: #5e4305;
   color: var(--gold);
 }
 .vipCard .artwork img {

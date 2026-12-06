@@ -243,14 +243,13 @@ export function LoginScreen() {
               <div className={styles.orDivider}>OR</div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "center" }}>
+            <div className={styles.googleButtonWrap}>
               <GoogleLogin
                 onSuccess={(response) =>
                   handleGoogleSuccess(response.credential)
                 }
                 onError={() => setError("Google sign-in failed.")}
                 text="continue_with"
-                shape="pill"
               />
             </div>
 
