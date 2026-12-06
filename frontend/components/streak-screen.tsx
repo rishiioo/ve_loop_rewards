@@ -368,7 +368,6 @@ export function StreakScreen() {
                 <article
                   key={item.day}
                   className={cardClass}
-                  style={{ "--i": item.day } as React.CSSProperties}
                 >
                   <div className={styles.cardTop}>
                     <span className={styles.dayPill}>Day {item.day}</span>
@@ -400,7 +399,11 @@ export function StreakScreen() {
                       <button
                         className={styles.claimButton}
                         disabled={claiming}
-                        onClick={() => handleClaim(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          handleClaim(item);
+                        }}
                       >
                         Claim Now <ChevronRight size={15} />
                       </button>
