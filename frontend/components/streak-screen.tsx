@@ -6,19 +6,15 @@ import useSWR from "swr";
 import {
   AlertTriangle,
   ArrowLeft,
-  CalendarDays,
   Check,
   CheckCircle2,
   ChevronRight,
   Circle,
   Clock3,
   Gem,
-  Gift,
-  LockKeyhole,
   RotateCcw,
   ShieldCheck,
   Sparkles,
-  Star,
   X,
 } from "lucide-react";
 import { claimStreak, getStreak, getStatus } from "@/services/streakApi";
@@ -71,6 +67,21 @@ const ASSETS: Record<string, string> = {
   "gift-card": "/assets/Day-5.png",
   crown: "/assets/Day-7.png",
 };
+
+function getNextRewardIconSrc(nextReward: StreakData["nextReward"], rewards: RewardItem[]): string {
+  if (!nextReward) return ASSETS.coin;
+
+  const rewardItem = rewards.find((r) => r.day === nextReward.day);
+  if (!rewardItem) return ASSETS.coin;
+
+  const { assetType } = rewardItem.reward;
+
+  if (assetType === "coin") return ASSETS.coin;
+  if (assetType === "crown" || nextReward.day === 7) return ASSETS.crown;
+
+  // gift or gift-card → Day-5.png (gift card)
+  return ASSETS["gift-card"] || ASSETS.gift;
+}
 
 const ERROR_MESSAGES: Record<string, string> = {
   ALREADY_CLAIMED: "This reward has already been claimed.",
@@ -214,7 +225,7 @@ export function StreakScreen() {
     return (
       <main className={styles.loaderScreen}>
         <div className={styles.loadError}>
-          <img src="/assets/Trust.png" alt="" />
+          <img src="/assets/Trust.png" alt="" width="90" height="90" />
           <p>We couldn&apos;t load your streak.</p>
           <button onClick={() => mutate()}>
             <RotateCcw size={15} /> Retry
@@ -231,7 +242,7 @@ export function StreakScreen() {
             <ArrowLeft size={19} />
           </button>
           <h1>
-            Daily Streak <img src="/assets/Flame.png" alt="" className={styles.titleFlame} />
+            Daily Streak <img src="/assets/Flame.png" alt="" className={styles.titleFlame} width="22" height="22" />
           </h1>
           <div className={styles.wallet} aria-label={`Wallet balance ${data.walletBalance}`}>
             <Gem size={16} fill="currentColor" />
@@ -245,6 +256,8 @@ export function StreakScreen() {
             alt="Login daily and earn bigger rewards. Maintain your streak and unlock exciting rewards every day."
             className={styles.banner}
             loading="eager"
+            width="1600"
+            height="400"
           />
         </section>
 
@@ -271,11 +284,11 @@ export function StreakScreen() {
 
           <div className={styles.panelTop}>
             <div className={styles.streakPill}>
-              <img src="/assets/Flame.png" alt="" />
+              <img src="/assets/Flame.png" alt="" width="22" height="22" />
               {data.streak.currentStreak} Day Streak
             </div>
             <button className={styles.calendarButton} onClick={() => setCalendarOpen(true)}>
-              <CalendarDays size={15} /> Streak Calendar <ChevronRight size={14} />
+              <img src="/assets/Stay_Active.png" alt="" className={styles.btnArt} draggable={false} /> Streak Calendar <ChevronRight size={14} />
             </button>
           </div>
 
@@ -283,7 +296,7 @@ export function StreakScreen() {
             <div className={styles.stats}>
               <article className={styles.statTile}>
                 <span className={`${styles.statIcon} ${styles.purpleIcon}`}>
-                  <Gift />
+                  <img src="/assets/VEs_Coin.png" alt="" className={styles.statArt} draggable={false} />
                 </span>
                 <div>
                   <small>Total Rewards</small>
@@ -292,7 +305,7 @@ export function StreakScreen() {
               </article>
               <article className={styles.statTile}>
                 <span className={`${styles.statIcon} ${styles.greenIcon}`}>
-                  <Check />
+                  <img src="/assets/Flame.png" alt="" className={styles.statArt} draggable={false} />
                 </span>
                 <div>
                   <small>Checked In</small>
@@ -301,7 +314,7 @@ export function StreakScreen() {
               </article>
               <article className={styles.statTile}>
                 <span className={`${styles.statIcon} ${styles.goldIcon}`}>
-                  <Star />
+                  <img src={getNextRewardIconSrc(data.nextReward, data.rewards)} alt="" className={styles.statArt} draggable={false} />
                 </span>
                 <div>
                   <small>Next Reward</small>
@@ -332,13 +345,13 @@ export function StreakScreen() {
                   <span>{data.ultimateReward.title}</span>
                   <strong>₹{data.ultimateReward.amount}</strong>
                   <small className={styles.amazonChip}>
-                    <img src="/assets/Day-5.png" alt="" />
+                    <img src="/assets/Day-5.png" alt="" width="28" height="20" />
                     {data.ultimateReward.subtitle}
                   </small>
                 </div>
                 <div className={styles.ultimateLock}>
                   <span>
-                    <LockKeyhole />
+                    <img src="/assets/Lock-3d.svg" alt="" className={styles.lockArt} draggable={false} />
                   </span>
                   <small>
                     Unlock on
@@ -432,7 +445,7 @@ export function StreakScreen() {
                       </span>
                     ) : (
                       <span className={styles.stateChip}>
-                        <LockKeyhole size={12} /> Locked
+                        <img src="/assets/Lock-3d.svg" alt="" className={styles.lockMini} draggable={false} /> Locked
                       </span>
                     )}
                   </div>
@@ -500,7 +513,7 @@ export function StreakScreen() {
                 <X />
               </button>
               <div className={styles.modalHeading}>
-                <img src="/assets/Stay_Active.png" alt="" />
+                <img src="/assets/Stay_Active.png" alt="" width="74" height="74" />
                 <h2 id="calendar-title">Streak Calendar</h2>
                 <p>Your reward journey, one day at a time.</p>
               </div>
@@ -514,7 +527,7 @@ export function StreakScreen() {
                     {item.status === "CLAIMED" ? (
                       <CheckCircle2 />
                     ) : item.status === "TODAY" ? (
-                      <img src="/assets/Flame.png" alt="" />
+                      <img src="/assets/Flame.png" alt="" width="24" height="24" />
                     ) : item.status === "MISSED" ? (
                       <X />
                     ) : (
@@ -545,7 +558,7 @@ export function StreakScreen() {
               aria-modal="true"
               aria-labelledby="claim-title"
             >
-              <img className={styles.claimArt} src="/assets/Exclusive-reward.png" alt="" />
+              <img className={styles.claimArt} src="/assets/Exclusive-reward.png" alt="" width="140" height="140" />
               <p>ONE QUICK STEP</p>
               <h2 id="claim-title">Preparing your reward...</h2>
               <div className={styles.adBox}>
@@ -577,6 +590,8 @@ export function StreakScreen() {
                 className={styles.successArt}
                 src={ASSETS[success.reward.assetType] || ASSETS.coin}
                 alt=""
+                width="170"
+                height="170"
               />
               <p>DAY {success.day} COMPLETE</p>
               <h2 id="success-title">Reward claimed!</h2>
@@ -599,7 +614,7 @@ export function StreakScreen() {
 function LoadingScreen() {
   return (
     <main className={styles.loaderScreen}>
-      <img className={styles.loaderCoin} src="/assets/VEs_Coin.png" alt="" />
+      <img className={styles.loaderCoin} src="/assets/VEs_Coin.png" alt="" width="110" height="110" />
       <div className={styles.loaderBrand}>
         <BrandMark /> <span>VELoop <b>Rewards</b></span>
       </div>

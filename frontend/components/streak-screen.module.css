@@ -503,7 +503,6 @@
   display: grid;
   place-items: center;
   background: #1c1040;
-  color: var(--violet);
   border: 1px solid var(--line);
   animation: float 3s ease-in-out infinite;
 }
@@ -1605,6 +1604,81 @@
   }
 }
 
+/* 1280px+ Desktop */
+@media (min-width: 1280px) {
+  .page {
+    padding: 32px 32px 64px;
+  }
+  .container {
+    max-width: 1240px;
+    gap: 20px;
+  }
+  .banner {
+    max-height: none;
+  }
+  .rewardCard {
+    padding: 20px 12px;
+  }
+  .rewardCard h3 {
+    font-size: 0.95rem;
+  }
+  .rewardCard p {
+    font-size: 0.82rem;
+  }
+  .rewardAmount {
+    font-size: 1.9rem;
+  }
+  .artwork img {
+    max-width: 120px;
+    max-height: 104px;
+  }
+  .vipCard .artwork img {
+    max-width: 140px;
+    max-height: 108px;
+  }
+  .ultimateInfo strong {
+    font-size: 3.2rem;
+  }
+  .crown img {
+    max-height: 170px;
+  }
+  .statTile b {
+    font-size: 1.25rem;
+  }
+  .benefitsGrid img {
+    width: 80px;
+    height: 80px;
+  }
+  .mainPanel {
+    padding: 28px;
+  }
+  .hero:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 60px rgba(109, 40, 217, 0.4), 0 0 0 1px rgba(255, 200, 61, 0.2);
+  }
+  .hero:hover::before {
+    opacity: 1;
+  }
+}
+
+/* 1700px+ */
+@media (min-width: 1700px) {
+  .container {
+    max-width: 1360px;
+  }
+}
+
+/* Hover wrap for touch devices */
+@media (hover: hover) {
+  .hero:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 60px rgba(109, 40, 217, 0.4), 0 0 0 1px rgba(255, 200, 61, 0.2);
+  }
+  .hero:hover::before {
+    opacity: 1;
+  }
+}
+
 /* Toast notifications */
 .toastOverlay {
   position: fixed;
@@ -1689,3 +1763,20 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.statIcon .statArt {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+@media (min-width: 1100px) {
+  .statIcon .statArt {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.btnArt { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.lockArt { width: 70%; height: 70%; object-fit: contain; }
+.lockMini { width: 14px; height: 14px; object-fit: contain; flex: none; }
