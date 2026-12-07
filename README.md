@@ -6,6 +6,7 @@ A 7-day login streak with backend-driven rewards, a wallet and an audit trail, b
 
 - GitHub: https://github.com/rishiioo/ve_loop_rewards
 - Frontend: https://ve-loop-rewards-alpha.vercel.app
+- Login: https://ve-loop-rewards-ten.vercel.app/login
 - Backend API health check: https://ve-loop-rewards.onrender.com/api/health
 - Note: Render's free tier sleeps, so the first request may take about 50 seconds.
 
