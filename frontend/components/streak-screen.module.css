@@ -1613,9 +1613,6 @@
     max-width: 1240px;
     gap: 20px;
   }
-  .banner {
-    max-height: none;
-  }
   .rewardCard {
     padding: 20px 12px;
   }
@@ -1652,13 +1649,6 @@
   .mainPanel {
     padding: 28px;
   }
-  .hero:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 24px 60px rgba(109, 40, 217, 0.4), 0 0 0 1px rgba(255, 200, 61, 0.2);
-  }
-  .hero:hover::before {
-    opacity: 1;
-  }
 }
 
 /* 1700px+ */
@@ -1670,13 +1660,6 @@
 
 /* Hover wrap for touch devices */
 @media (hover: hover) {
-  .hero:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 24px 60px rgba(109, 40, 217, 0.4), 0 0 0 1px rgba(255, 200, 61, 0.2);
-  }
-  .hero:hover::before {
-    opacity: 1;
-  }
 }
 
 /* Toast notifications */
@@ -1777,6 +1760,377 @@
   }
 }
 
-.btnArt { width: 22px; height: 22px; object-fit: contain; flex: none; }
-.lockArt { width: 70%; height: 70%; object-fit: contain; }
-.lockMini { width: 14px; height: 14px; object-fit: contain; flex: none; }
+.btnArt {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: none;
+}
+.lockArt {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+}
+.lockMini {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex: none;
+}
+
+/* ============================================================
+   MOBILE / TABLET RESTYLE — @media (max-width: 1099px)
+   All changes below are additive; no existing rules are edited.
+   Desktop (>=1100px) is completely unaffected.
+   ============================================================ */
+@media (max-width: 1099px) {
+  /* ── 1. PANEL ── */
+  .mainPanel {
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    border-radius: 20px;
+    padding: 12px;
+    background: #09041b;
+    gap: 10px;
+  }
+  /* ── 2. TOP ROW ── */
+  .panelTop {
+    gap: 10px;
+    align-items: center;
+  }
+  .streakPill {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid rgba(242, 183, 58, 0.5);
+    background: transparent;
+    color: #f2b73a;
+    font-weight: 800;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 99px;
+  }
+  .streakPill img {
+    width: 16px;
+    height: 16px;
+    filter: none;
+    animation: none;
+  }
+  .streakPill::before {
+    display: none;
+  }
+  .calendarButton {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    background: transparent;
+    color: #a78bfa;
+    font-weight: 700;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 8px;
+  }
+  /* ── 3. STAT TILES ── */
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .statTile {
+    height: 46px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(139, 92, 246, 0.18);
+    gap: 8px;
+  }
+  .statIcon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+  .statIcon img.statArt {
+    width: 17px;
+    height: 17px;
+  }
+  .statTile small {
+    font-size: 10px;
+    color: #b3a7ee;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1;
+  }
+  .statTile b {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nextAmount {
+    color: #ffc93c;
+  }
+  /* ── 4. ULTIMATE REWARD CARD ── */
+  .ultimate {
+    height: 110px;
+    border-radius: 14px;
+    background: #07051b;
+    border: 1px solid rgba(139, 92, 246, 0.2);
+    grid-template-columns: 36% 1fr auto;
+    gap: 10px;
+    padding: 8px 10px;
+    align-items: center;
+  }
+  .ultimate::before {
+    display: none;
+  }
+  .crown img {
+    width: 100%;
+    max-height: 56px;
+    object-fit: contain;
+    filter: none;
+    animation: none;
+  }
+  .crownGlow {
+    display: none;
+  }
+  .ultimateInfo {
+    gap: 4px;
+    min-width: 0;
+  }
+  .ultimateInfo span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #a78bfa;
+  }
+  .ultimateInfo strong {
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    background: none;
+    -webkit-background-clip: initial;
+    -webkit-text-fill-color: initial;
+    animation: none;
+    line-height: 1.1;
+  }
+  .amazonChip {
+    font-size: 10px;
+    padding: 4px 8px 4px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0d0820;
+    color: #fff;
+    gap: 5px;
+  }
+  .amazonChip img {
+    width: 18px;
+    height: 14px;
+  }
+  .ultimateLock {
+    gap: 4px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(139, 92, 246, 0.15);
+    font-size: 10px;
+    color: #b3a7ee;
+    text-align: left;
+  }
+  .ultimateLock b {
+    font-size: 13px;
+    color: #f2b73a;
+    font-weight: 700;
+  }
+  .ultimateLock > span {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #1a1040;
+    border: 1px solid #a78bfa;
+  }
+  /* ── 5. REWARD CARDS ── */
+  .rewardGrid {
+    gap: 8px;
+  }
+  .rewardCard {
+    grid-column: span 3;
+    padding: 8px 6px;
+    gap: 4px;
+    border-radius: 14px;
+    background: linear-gradient(#0c0822, #120a30);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+  .rewardCard:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+  .rewardCard .cardTop {
+    min-height: auto;
+    justify-content: space-between;
+    width: 100%;
+    gap: 6px;
+  }
+  .dayPill,
+  .badge {
+    font-size: 10px;
+    height: 18px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: #241450;
+    color: #e2d8ff;
+    font-weight: 700;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .badge {
+    background: #6d28d9;
+    color: #fff;
+    font-size: 9px;
+    margin-left: auto;
+  }
+  .claimedBadge {
+    width: 14px;
+    height: 14px;
+    top: -2px;
+    right: -2px;
+    background: #22c55e;
+    color: #04210f;
+  }
+  .todayTab {
+    top: 0;
+    right: 0;
+    padding: 2px 8px;
+    border-radius: 0 14px 0 10px;
+    background: #f2b73a;
+    color: #3a2300;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .artwork {
+    height: 44px;
+    margin: 4px 0;
+  }
+  .artwork img {
+    max-width: 44px;
+    max-height: 44px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    filter: none;
+    animation: none;
+  }
+  .rewardCard h3 {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    margin: 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rewardAmount {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.1;
+  }
+  .rewardCard p {
+    font-size: 10px;
+    color: #b3a7ee;
+    margin: 2px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1;
+  }
+  .cardAction {
+    margin-top: auto;
+    padding-top: 4px;
+    width: 100%;
+    min-height: 28px;
+  }
+  /* ── 6. STATES ── */
+  /* Claimed */
+  .statusCLAIMED {
+    background: #06160f;
+    border-color: #1f9d55;
+  }
+  .statusCLAIMED .rewardAmount {
+    color: #22c55e;
+  }
+  .statusCLAIMED .dayPill {
+    background: #06160f;
+    border: 1px solid #1f9d55;
+  }
+  .chipDone {
+    border-color: rgba(34, 197, 94, 0.55);
+    background: rgba(34, 197, 94, 0.15);
+    color: #22c55e;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  /* Today / claimable */
+  .statusTODAY {
+    border: 1.5px solid #f2b73a;
+    box-shadow: 0 0 14px rgba(242, 183, 58, 0.35);
+    background: linear-gradient(180deg, rgba(255, 200, 61, 0.14), #0c0822);
+    animation: none;
+  }
+  .statusTODAY .rewardAmount {
+    color: #ffc93c;
+  }
+  .claimButton {
+    height: 30px;
+    width: 100%;
+    border-radius: 10px;
+    background: linear-gradient(#ffd54a, #f5a300);
+    color: #3a2300;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .claimButton::after {
+    display: none;
+  }
+  /* Locked */
+  .statusLOCKED .rewardAmount {
+    color: #a78bfa;
+  }
+  .statusLOCKED .stateChip {
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    background: rgba(0, 0, 0, 0.25);
+    color: #a78bfa;
+    font-size: 11px;
+  }
+  .statusLOCKED .lockMini {
+    width: 12px;
+    height: 12px;
+    filter: none;
+  }
+  /* Day 7 VIP */
+  .vipCard {
+    border: 1.5px solid #c9972b;
+    box-shadow: 0 0 20px rgba(201, 151, 43, 0.25);
+  }
+  .vipCard .badge {
+    background: #c9972b;
+    color: #fff;
+    font-size: 9px;
+  }
+  .vipCard .rewardAmount {
+    color: #f2b73a;
+  }
+  .vipCard h3 {
+    color: #f2b73a;
+  }
+}
