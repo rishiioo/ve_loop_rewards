@@ -60,6 +60,29 @@ type StreakData = {
   rewards: RewardItem[];
 };
 
+/* The backend only sends an asset *type*; the picture itself lives here. */
+const ASSETS: Record<string, string> = {
+  coin: "/assets/VEs_Coin.png",
+  gift: "/assets/Day-4.png",
+  "gift-card": "/assets/Day-5.png",
+  crown: "/assets/Day-7.png",
+};
+
+function getNextRewardIconSrc(nextReward: StreakData["nextReward"], rewards: RewardItem[]): string {
+  if (!nextReward) return ASSETS.coin;
+
+  const rewardItem = rewards.find((r) => r.day === nextReward.day);
+  if (!rewardItem) return ASSETS.coin;
+
+  const { assetType } = rewardItem.reward;
+
+  if (assetType === "coin") return ASSETS.coin;
+  if (assetType === "crown" || nextReward.day === 7) return ASSETS.crown;
+
+  // gift or gift-card → Day-5.png (gift card)
+  return ASSETS["gift-card"] || ASSETS.gift;
+}
+
 const ERROR_MESSAGES: Record<string, string> = {
   ALREADY_CLAIMED: "This reward has already been claimed.",
   NOT_YET_AVAILABLE: "Your next reward is not available yet.",
@@ -99,22 +122,6 @@ function Amount({ reward }: { reward: Reward }) {
   ) : (
     <span>+{reward.amount}</span>
   );
-}
-
-/* Asset paths */
-const ASSETS: Record<string, string> = {
-  coin: "/assets/VEs_Coin.png",
-  gift: "/assets/Day-4.png",
-  "gift-card": "/assets/Day-5.png",
-  crown: "/assets/Day-7.png",
-};
-
-/* Get the appropriate icon source for a reward */
-function getRewardIconSrc(assetType: string, isDay7: boolean): string {
-  if (assetType === "crown" || isDay7) return ASSETS.crown;
-  if (assetType === "coin") return ASSETS.coin;
-  if (assetType === "gift" || assetType === "gift-card") return ASSETS["gift-card"] || ASSETS.gift;
-  return ASSETS.coin;
 }
 
 export function StreakScreen() {
@@ -219,7 +226,7 @@ export function StreakScreen() {
       <main className={styles.loaderScreen}>
         <div className={styles.loadError}>
           <img src="/assets/Trust.png" alt="" width="90" height="90" />
-          <p>We couldn't load your streak.</p>
+          <p>We couldn&apos;t load your streak.</p>
           <button onClick={() => mutate()}>
             <RotateCcw size={15} /> Retry
           </button>
@@ -243,327 +250,363 @@ export function StreakScreen() {
           </div>
         </header>
 
-        {/* Daily Streak card */}
-        <div className={styles.streakCardHeader}>
-          <h2>Daily Streak</h2>
-          <div className={styles.balanceChip}>
-            <span>
-              <Gem size={12} fill="currentColor" /> 45 VEs
-            </span>
-          </div>
-        </div>
-        <p className={styles.subtitle}>Claim today's reward to keep your streak</p>
+        <section className={styles.hero}>
+          <img
+            src="/assets/Mobile_Hero.png"
+            alt="Login daily and earn bigger rewards. Maintain your streak and unlock exciting rewards every day."
+            className={styles.banner}
+            loading="eager"
+            width="1600"
+            height="400"
+          />
+        </section>
 
-        {/* Reward Grid: 3-3-1 layout */}
-        <div className={styles.rewardGrid}>
-          {data.rewards.map((item) => {
-            const isCountdown =
-              item.status === "LOCKED" &&
-              item.day === data.streak.currentDay &&
-              remaining !== null &&
-              remaining > 0;
-
-            /* Determine tile state classes */
-            const tileClasses = [
-              styles.rewardTile,
-              `status${item.status}` as keyof typeof styles,
-              item.isUltimate ? styles.vipCard : "",
-            ];
-
-            /* Determine badge type */
-            let badgeElement = null;
-            if (item.status !== "TODAY" && item.status !== "CLAIMED") {
-              const isUltimate = item.isUltimate;
-              const iconSrc = getRewardIconSrc(item.reward.assetType, isUltimate);
-              badgeElement = (
-                <span className={styles.badge}>
-                  <img src={iconSrc} alt="" draggable={false} width={20} height={20} />
-                </span>
-              );
-            }
-
-            /* Determine status chip */
-            let stateChip = (
-              <span className={styles.stateChip}>
-                <img src="/assets/Lock-3d.svg" alt="" className={styles.lockMini} draggable={false} /> Locked
-              </span>
-            );
-
-            if (item.status === "CLAIMED") {
-              stateChip = (
-                <span className={`${styles.stateChip} ${styles.chipDone}`}>
-                  <CheckCircle2 size={13} /> Claimed
-                </span>
-              );
-            } else if (item.status === "TODAY") {
-              stateChip = (
-                <span className={`${styles.stateChip} gold-chip`}>
-                  Claim +{item.reward.amount} VEs
-                </span>
-              );
-            } else if (item.status === "COOLDOWN") {
-              stateChip = (
-                <span className={`${styles.stateChip} timer-chip`}>
-                  <Clock3 size={12} /> {formatClock(remaining!)}
-                </span>
-              );
-            } else if (item.status === "LOCKED") {
-              stateChip = (
-                <span className={`${styles.stateChip} locked-chip`}>
-                  <img src="/assets/Lock-3d.svg" alt="" className={styles.lockMini} draggable={false} /> Locked
-                </span>
-              );
-            }
-
-            return (
-              <article
-                key={item.day}
-                className={tileClasses.join(" ").trim()}
+        <section className={styles.mainPanel}>
+          {data.streak.wasReset && (
+            <div className={styles.resetBanner} role="status" aria-live="polite">
+              <AlertTriangle size={16} />
+              <span>Your streak was reset. Start again from Day 1.</span>
+            </div>
+          )}
+          {friendlyError && (
+            <div className={styles.messageBanner} role="alert">
+              {friendlyError}
+              <button
+                onClick={() => {
+                  setFriendlyError("");
+                  void mutate();
+                }}
               >
-                <div className={styles.tileContent}>
-                  <span className={styles.dayPill}>Day {item.day}</span>
-                  {badgeElement}
-                  {item.status === "CLAIMED" && (
-                    <span className={styles.todayTab}>Today</span>
-                  )}
-                  {item.status === "TODAY" && (
-                    <span className={styles.todayTab}>Today</span>
-                  )}
-                </div>
+                <RotateCcw size={15} /> Retry
+              </button>
+            </div>
+          )}
 
-                <Artwork type={item.reward.assetType} />
+          <div className={styles.panelTop}>
+            <div className={styles.streakPill}>
+              <img src="/assets/Flame.png" alt="" width="22" height="22" />
+              {data.streak.currentStreak} Day Streak
+            </div>
+            <button className={styles.calendarButton} onClick={() => setCalendarOpen(true)}>
+              <img src="/assets/Stay_Active.png" alt="" className={styles.btnArt} draggable={false} /> Streak Calendar <ChevronRight size={14} />
+            </button>
+          </div>
 
-                <h3>{item.reward.title}</h3>
-                <strong className={styles.rewardAmount}>
-                  <Amount reward={item.reward} />
-                </strong>
-                <p className={styles.caption}>
-                  {item.reward.currency === "INR"
-                    ? item.reward.subtitle
-                    : `${item.reward.amount} VEs`}
-                </p>
-
-                <div className={styles.cardAction}>
-                  {item.status === "TODAY" ? (
-                    <button
-                      className={styles.claimButton}
-                      disabled={claiming}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        handleClaim(item);
-                      }}
-                    >
-                      <span>Claim +{item.reward.amount}</span>
-                      <small>VEs</small>{" "}
-                      <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                        <path d="M5 12h14M12 5l7 7-7 7" />
-                      </svg>
-                    </button>
-                  ) : item.status === "CLAIMED" ? (
-                    <span className={`${styles.stateChip} ${styles.chipDone}`}>
-                      <CheckCircle2 size={13} /> Claimed
-                    </span>
-                  ) : item.status === "MISSED" ? (
-                    <span className={`${styles.stateChip} ${styles.chipMissed}`}>
-                      <X size={13} /> Missed
-                    </span>
-                  ) : isCountdown ? (
-                    <span className={`${styles.stateChip} ${styles.stateChip.timer}`}>
-                      <Clock3 size={12} /> {formatClock(remaining!)}
-                    </span>
-                  ) : (
-                    <span className={styles.stateChip}>
-                      <img src="/assets/Lock-3d.svg" alt="" className={styles.lockMini} draggable={false} /> Locked
-                    </span>
-                  )}
+          <div className={styles.summaryRow}>
+            <div className={styles.stats}>
+              <article className={styles.statTile}>
+                <span className={`${styles.statIcon} ${styles.purpleIcon}`}>
+                  <img src="/assets/VEs_Coin.png" alt="" className={styles.statArt} draggable={false} />
+                </span>
+                <div>
+                  <small>Total Rewards</small>
+                  <b>{data.streak.totalRewards}</b>
                 </div>
               </article>
-            );
-          })}
-        </div>
+              <article className={styles.statTile}>
+                <span className={`${styles.statIcon} ${styles.greenIcon}`}>
+                  <img src="/assets/Flame.png" alt="" className={styles.statArt} draggable={false} />
+                </span>
+                <div>
+                  <small>Checked In</small>
+                  <b>{data.streak.checkedIn}</b>
+                </div>
+              </article>
+              <article className={styles.statTile}>
+                <span className={`${styles.statIcon} ${styles.goldIcon}`}>
+                  <img src={getNextRewardIconSrc(data.nextReward, data.rewards)} alt="" className={styles.statArt} draggable={false} />
+                </span>
+                <div>
+                  <small>Next Reward</small>
+                  <b className={styles.nextAmount}>
+                    {data.nextReward ? (
+                      data.nextReward.currency === "INR" ? (
+                        <>₹{data.nextReward.amount}</>
+                      ) : (
+                        <>
+                          +{data.nextReward.amount} <small>VEs</small>
+                        </>
+                      )
+                    ) : (
+                      "—"
+                    )}
+                  </b>
+                </div>
+              </article>
+            </div>
 
-        {/* Day 7 VIP Banner - appears after all 7 days are configured */}
-        {data.ultimateReward && (
-          <div className={styles.vipBanner}>
-            <div className={styles.vipLeft}>
-              <div className={styles.vipBadge}>
-                <img src="/assets/Day-7.png" alt="Day 7" width={24} height={24} />
+            {data.ultimateReward && (
+              <article className={styles.ultimate}>
+                <div className={styles.crown}>
+                  <div className={styles.crownGlow} />
+                  <img src="/assets/Top_right.png" alt="" draggable={false} />
+                </div>
+                <div className={styles.ultimateInfo}>
+                  <span>{data.ultimateReward.title}</span>
+                  <strong>₹{data.ultimateReward.amount}</strong>
+                  <small className={styles.amazonChip}>
+                    <img src="/assets/Day-5.png" alt="" width="28" height="20" />
+                    {data.ultimateReward.subtitle}
+                  </small>
+                </div>
+                <div className={styles.ultimateLock}>
+                  <span>
+                    <img src="/assets/Lock-3d.svg" alt="" className={styles.lockArt} draggable={false} />
+                  </span>
+                  <small>
+                    Unlock on
+                    <br />
+                    <b>Day {data.ultimateReward.day}</b>
+                  </small>
+                </div>
+              </article>
+            )}
+          </div>
+
+          <div className={styles.comeBack}>
+            <Sparkles /> <span>Claim today's reward to start your streak!</span> <Sparkles />
+          </div>
+
+          <div className={styles.rewardGrid}>
+            {data.rewards.map((item) => {
+              const isCountdown =
+                item.status === "LOCKED" &&
+                item.day === data.streak.currentDay &&
+                remaining !== null &&
+                remaining > 0;
+              const cardClass = [
+                styles.rewardCard,
+                styles[`status${item.status}`],
+                item.isUltimate ? styles.vipCard : "",
+              ].join(" ");
+              return (
+                <article
+                  key={item.day}
+                  className={cardClass}
+                >
+                  <div className={styles.cardTop}>
+                    <span className={styles.dayPill}>Day {item.day}</span>
+                    {item.badge && item.status !== "TODAY" && item.status !== "CLAIMED" && (
+                      <span className={styles.badge}>{item.badge}</span>
+                    )}
+                    {item.status === "CLAIMED" && (
+                      <span className={styles.claimedBadge}>
+                        <Check size={11} strokeWidth={3} />
+                      </span>
+                    )}
+                    {item.status === "TODAY" && <span className={styles.todayTab}>Today</span>}
+                  </div>
+
+                  <Artwork type={item.reward.assetType} />
+
+                  <h3>{item.reward.title}</h3>
+                  <strong className={styles.rewardAmount}>
+                    <Amount reward={item.reward} />
+                  </strong>
+                  <p>
+                    {item.reward.currency === "INR"
+                      ? item.reward.subtitle
+                      : `${item.reward.amount} VEs`}
+                  </p>
+
+                  <div className={styles.cardAction}>
+                    {item.status === "TODAY" ? (
+                      <button
+                        className={styles.claimButton}
+                        disabled={claiming}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          handleClaim(item);
+                        }}
+                      >
+                        {item.reward.currency === "INR" ? (
+                          <>
+                            Claim ₹{item.reward.amount} <ChevronRight size={15} />
+                          </>
+                        ) : (
+                          <>
+                            Claim +{item.reward.amount} <small>VEs</small>{" "}
+                            <ChevronRight size={15} />
+                          </>
+                        )}
+                      </button>
+                    ) : item.status === "CLAIMED" ? (
+                      <span className={`${styles.stateChip} ${styles.chipDone}`}>
+                        <CheckCircle2 size={13} /> Claimed
+                      </span>
+                    ) : item.status === "MISSED" ? (
+                      <span className={`${styles.stateChip} ${styles.chipMissed}`}>
+                        <X size={13} /> Missed
+                      </span>
+                    ) : isCountdown ? (
+                      <span className={`${styles.stateChip} ${styles.chipTimer}`}>
+                        <Clock3 size={12} /> {formatClock(remaining!)}
+                      </span>
+                    ) : (
+                      <span className={styles.stateChip}>
+                        <img src="/assets/Lock-3d.svg" alt="" className={styles.lockMini} draggable={false} /> Locked
+                      </span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <section className={styles.whyPanel}>
+            <h2>
+              <Sparkles /> Why Maintain Your Streak? <Sparkles />
+            </h2>
+            <div className={styles.benefitsGrid}>
+              <article>
+                <img src="/assets/Stay_Active.png" alt="" />
+                <b>Stay Active</b>
+                <p>Keep your streak alive &amp; earn more!</p>
+              </article>
+              <article>
+                <img src="/assets/Bigger_Streak.png" alt="" />
+                <b>Bigger Streak</b>
+                <p>More consecutive logins, bigger rewards!</p>
+              </article>
+              <article>
+                <img src="/assets/Exclusive-reward.png" alt="" />
+                <b>Exclusive Rewards</b>
+                <p>Get coins, gift cards &amp; special bonuses!</p>
+              </article>
+              <article>
+                <img src="/assets/Trust.png" alt="" />
+                <b>Don&apos;t Miss Out</b>
+                <p>Come back every day &amp; unlock all rewards!</p>
+              </article>
+            </div>
+          </section>
+
+          <footer className={styles.trustStrip}>
+            <span className={styles.trustBadge}>
+              <BrandMark />
+            </span>
+            <div>
+              <b>
+                Official rewards only on <strong>VeloopRewards.in</strong>
+              </b>
+              <small>Stay active, stay rewarded!</small>
+            </div>
+            <ChevronRight className={styles.trustChevron} />
+          </footer>
+        </section>
+
+        {calendarOpen && (
+          <div className={styles.overlay} onClick={() => setCalendarOpen(false)}>
+            <section
+              className={styles.calendarModal}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="calendar-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className={styles.closeButton}
+                onClick={() => setCalendarOpen(false)}
+                aria-label="Close calendar"
+              >
+                <X />
+              </button>
+              <div className={styles.modalHeading}>
+                <img src="/assets/Stay_Active.png" alt="" width="74" height="74" />
+                <h2 id="calendar-title">Streak Calendar</h2>
+                <p>Your reward journey, one day at a time.</p>
               </div>
-            </div>
-            <div className={styles.vipCenter}>
-              <span className={styles.dayPill}>Day 7</span>
-              <span className={styles.vipTag}>VIP</span>
-              <span className={styles.rewardDesc}>
- Ultimate reward
-              </span>
-              <span className={styles.rewardDesc}>
-                <span className={styles.currency}>₹5</span> Amazon gift card
-              </span>
-            </div>
-            <div className={styles.vipRight}>
-              <span className={styles.lockChip}>Locked</span>
-            </div>
+              <div className={styles.calendarDays}>
+                {data.rewards.map((item) => (
+                  <div
+                    key={item.day}
+                    className={`${styles.calendarDay} ${styles[`calendar${item.status}`] || ""}`}
+                  >
+                    <span>Day {item.day}</span>
+                    {item.status === "CLAIMED" ? (
+                      <CheckCircle2 />
+                    ) : item.status === "TODAY" ? (
+                      <img src="/assets/Flame.png" alt="" width="24" height="24" />
+                    ) : item.status === "MISSED" ? (
+                      <X />
+                    ) : (
+                      <Circle />
+                    )}
+                    <small>
+                      {item.status === "TODAY"
+                        ? "Today"
+                        : item.status === "CLAIMED"
+                          ? "Claimed"
+                          : item.status === "MISSED"
+                            ? "Missed"
+                            : "Locked"}
+                    </small>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         )}
 
-        {/* Come back message */}
-        <div className={styles.comeBack}>
-          <Sparkles /> <span>Claim today's reward to start your streak!</span> <Sparkles />
-        </div>
-
-        <section className={styles.whyPanel}>
-          <h2>
-            <Sparkles /> Why Maintain Your Streak? <Sparkles />
-          </h2>
-          <div className={styles.benefitsGrid}>
-            <article>
-              <img src="/assets/Stay_Active.png" alt="" />
-              <b>Stay Active</b>
-              <p>Keep your streak alive &amp; earn more!</p>
-            </article>
-            <article>
-              <img src="/assets/Bigger_Streak.png" alt="" />
-              <b>Bigger Streak</b>
-              <p>More consecutive logins, bigger rewards!</p>
-            </article>
-            <article>
-              <img src="/assets/Exclusive-reward.png" alt="" />
-              <b>Exclusive Rewards</b>
-              <p>Get coins, gift cards &amp; special bonuses!</p>
-            </article>
-            <article>
-              <img src="/assets/Trust.png" alt="" />
-              <b>Don't Miss Out</b>
-              <p>Come back every day &amp; unlock all rewards!</p>
-            </article>
-          </div>
-        </section>
-
-        <footer className={styles.trustStrip}>
-          <span className={styles.trustBadge}>
-            <BrandMark />
-          </span>
-          <div>
-            <b>
-              Official rewards only on <strong>VeloopRewards.in</strong>
-            </b>
-            <small>Stay active, stay rewarded!</small>
-          </div>
-          <ChevronRight className={styles.trustChevron} />
-        </footer>
-      </div>
-
-      {calendarOpen && (
-        <div className={styles.overlay} onClick={() => setCalendarOpen(false)}>
-          <section
-            className={styles.calendarModal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="calendar-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className={styles.closeButton}
-              onClick={() => setCalendarOpen(false)}
-              aria-label="Close calendar"
+        {/* CPA demo state: visual only. The backend grants the reward. */}
+        {claimOpen && (
+          <div className={styles.overlay}>
+            <section
+              className={styles.claimModal}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="claim-title"
             >
-              <X />
-            </button>
-            <div className={styles.modalHeading}>
-              <img src="/assets/Stay_Active.png" alt="" width="74" height="74" />
-              <h2 id="calendar-title">Streak Calendar</h2>
-              <p>Your reward journey, one day at a time.</p>
-            </div>
-            <div className={styles.calendarDays}>
-              {data.rewards.map((item) => (
-                <div
-                  key={item.day}
-                  className={`${styles.calendarDay} ${styles[`calendar${item.status}`] || ""}`}
-                >
-                  <span>Day {item.day}</span>
-                  {item.status === "CLAIMED" ? (
-                    <CheckCircle2 />
-                  ) : item.status === "TODAY" ? (
-                    <img src="/assets/Flame.png" alt="" width="24" height="24" />
-                  ) : item.status === "MISSED" ? (
-                    <X />
-                  ) : (
-                    <Circle />
-                  )}
-                  <small>
-                    {item.status === "TODAY"
-                      ? "Today"
-                      : item.status === "CLAIMED"
-                        ? "Claimed"
-                        : item.status === "MISSED"
-                          ? "Missed"
-                          : "Locked"}
-                  </small>
+              <img className={styles.claimArt} src="/assets/Exclusive-reward.png" alt="" width="140" height="140" />
+              <p>ONE QUICK STEP</p>
+              <h2 id="claim-title">Preparing your reward...</h2>
+              <div className={styles.adBox}>
+                <span>ADVERTISEMENT</span>
+                <div>
+                  <Sparkles />
+                  <b>Reward Verification</b>
                 </div>
-              ))}
-            </div>
-          </section>
-        </div>
-      )
-
-{/* CPA demo state: visual only. The backend grants the reward. */}
-      {claimOpen && (
-        <div className={styles.overlay}>
-          <section
-            className={styles.claimModal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="claim-title"
-          >
-            <img className={styles.claimArt} src="/assets/Exclusive-reward.png" alt="" width="140" height="140" />
-            <p>ONE QUICK STEP</p>
-            <h2 id="claim-title">Preparing your reward...</h2>
-            <div className={styles.adBox}>
-              <span>ADVERTISEMENT</span>
-              <div>
-                <Sparkles />
-                <b>Reward Verification</b>
               </div>
-            </div>
-            <div className={styles.progressTrack}>
-              <span />
-            </div>
-            <small>Please wait. This helps us keep rewards fair for everyone.</small>
-          </section>
-        </div>
-      )
+              <div className={styles.progressTrack}>
+                <span />
+              </div>
+              <small>Please wait. This helps us keep rewards fair for everyone.</small>
+            </section>
+          </div>
+        )}
 
-      {success && (
-        <div className={styles.overlay} onClick={() => setSuccess(null)}>
-          <section
-            className={`${styles.claimModal} ${styles.successModal}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="success-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.successGlow} />
-            <img
-              className={styles.successArt}
-              src={ASSETS[success.reward.assetType] || ASSETS.coin}
-              alt=""
-              width="170"
-              height="170"
-            />
-            <p>DAY {success.day} COMPLETE</p>
-            <h2 id="success-title">Reward claimed!</h2>
-            <strong className={styles.successAmount}>
-              <Amount reward={success.reward} />
-              {success.reward.currency !== "INR" && <small> VEs</small>}
-            </strong>
-            {success.reward.currency === "INR" && <small>{success.reward.subtitle}</small>}
-            <button className={styles.claimButton} onClick={() => setSuccess(null)} autoFocus>
-              Awesome
-            </button>
-          </section>
-        </div>
-      )}
+        {success && (
+          <div className={styles.overlay} onClick={() => setSuccess(null)}>
+            <section
+              className={`${styles.claimModal} ${styles.successModal}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="success-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={styles.successGlow} />
+              <img
+                className={styles.successArt}
+                src={ASSETS[success.reward.assetType] || ASSETS.coin}
+                alt=""
+                width="170"
+                height="170"
+              />
+              <p>DAY {success.day} COMPLETE</p>
+              <h2 id="success-title">Reward claimed!</h2>
+              <strong className={styles.successAmount}>
+                <Amount reward={success.reward} />
+                {success.reward.currency !== "INR" && <small> VEs</small>}
+              </strong>
+              {success.reward.currency === "INR" && <small>{success.reward.subtitle}</small>}
+              <button className={styles.claimButton} onClick={() => setSuccess(null)} autoFocus>
+                Awesome
+              </button>
+            </section>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

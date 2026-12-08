@@ -1,4 +1,4 @@
-/* Daily Streak: dark purple + gold + green success. Mobile first (matches supplied mobile design),
+/* Daily Streak: dark + purple + gold + green success. Mobile first (matches supplied mobile design),
    tablet = wider 4+3 grid, desktop = one row of 7. */
 
 :root {
@@ -10,8 +10,6 @@
   --gold: #ffc83d;
   --green: #22c55e;
   --muted: #b7a9d9;
-  --dark-indigo: #0d0820;
-  --purple-border: rgba(169, 123, 255, 0.4);
 }
 
 .page {
@@ -44,32 +42,23 @@
   line-height: 1.4;
   overflow-x: hidden;
 }
-
 .page *,
 .page *::before,
 .page *::after {
   box-sizing: border-box;
 }
-
 .page button {
   font-family: inherit;
   cursor: pointer;
 }
-
 .page img {
   max-width: 100%;
   user-select: none;
 }
-
 .page *:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
-
-/* ============================================================
-   CONTAINER & HEADER
-   ============================================================ */
-
 .container {
   max-width: 560px;
   margin: 0 auto;
@@ -78,12 +67,12 @@
   gap: 14px;
 }
 
+/* Header */
 .header {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-
 .backButton {
   width: 42px;
   height: 42px;
@@ -95,14 +84,12 @@
   color: #fff;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
 .backButton:hover {
   background: #21124a;
   transform: translateX(-3px) scale(1.05);
   border-color: var(--violet);
   box-shadow: 0 0 12px rgba(169, 123, 255, 0.35);
 }
-
 .header h1 {
   margin: 0;
   flex: 1;
@@ -112,7 +99,6 @@
   align-items: center;
   gap: 6px;
 }
-
 .titleFlame {
   width: 22px;
   height: 22px;
@@ -120,7 +106,6 @@
   filter: drop-shadow(0 0 8px rgba(255, 140, 20, 0.7));
   animation: flicker 2.6s ease-in-out infinite;
 }
-
 .wallet {
   display: flex;
   align-items: center;
@@ -134,425 +119,525 @@
   font-size: 0.95rem;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
 .wallet:hover {
   border-color: var(--violet);
   box-shadow: 0 0 16px rgba(169, 123, 255, 0.3);
   transform: translateY(-2px);
 }
-
 .wallet svg {
   color: var(--violet);
 }
 
-/* Daily Streak card header */
-.streakCardHeader {
+/* Hero banner (the supplied banner artwork already carries the headline) */
+.hero {
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #25104f, #0e0820);
+  box-shadow: 0 16px 50px rgba(109, 40, 217, 0.25);
+  position: relative;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1100px) {
+  .hero {
+    width: 100%;
+  }
+  .banner {
+    border-radius: 21px;
+  }
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 21px;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 200, 61, 0.25),
+    rgba(169, 123, 255, 0.25)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: destination-out;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.hero:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 24px 60px rgba(109, 40, 217, 0.4),
+    0 0 0 1px rgba(255, 200, 61, 0.2);
+}
+.hero:hover::before {
+  opacity: 1;
+}
+.banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center center;
+  background: linear-gradient(135deg, #25104f, #120826);
+  border-radius: 21px;
+  transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+  max-height: 420px;
+}
+.hero:hover .banner {
+  transform: scale(1.02);
+}
+
+/* Main panel */
+.mainPanel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 22px;
+  padding: 14px;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 12px;
+}
+.resetBanner,
+.messageBanner {
+  display: flex;
   align-items: center;
-  padding: 16px 20px;
-  border-radius: 24px;
-  background: var(--dark-indigo);
-  border: 1px solid var(--purple-border);
-  margin: 0 -20px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  animation: fadeInUp 0.5s ease both;
+}
+.resetBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 200, 61, 0.15);
+  border: 1px solid rgba(255, 200, 61, 0.55);
+  color: var(--gold);
+}
+.resetBanner svg {
+  flex-shrink: 0;
+  color: var(--gold);
+}
+.messageBanner {
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+}
+.messageBanner button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
 }
 
-.streakCardHeader h2 {
-  margin: 0;
-  font-size: 1rem;
+.panelTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.streakPill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 160, 40, 0.5);
+  background: rgba(255, 140, 30, 0.1);
+  color: var(--gold);
   font-weight: 800;
-  color: #f8f6ff;
+  font-size: 0.9rem;
+  position: relative;
+  overflow: hidden;
 }
-
-.streakCardHeader .balanceChip {
+.streakPill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 200, 61, 0.2),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: sheen 3s infinite;
+}
+.streakPill img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  animation: flicker 2.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 0 6px rgba(255, 200, 61, 0.5));
+}
+.calendarButton {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 20px;
-  background: rgba(255, 200, 61, 0.15);
-  border: 1px solid rgba(255, 200, 61, 0.4);
-  color: var(--gold);
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #150d2e;
+  color: var(--violet);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.calendarButton:hover {
+  background: #21124a;
+  border-color: var(--violet);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 0 16px rgba(169, 123, 255, 0.35);
 }
 
-/* Subtitle */
-.subtitle {
-  margin: 0 20px 20px;
-  font-size: 0.85rem;
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ============================================================
-   REWARD GRID: 3-3-1 LAYOUT
-   ============================================================ */
-
-.rewardGrid {
-  display: grid;
-  /* Mobile: 3 columns, tablet: 4 columns (first 4 span 3, last 3 span 4), desktop: 7 columns */
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 10px;
-  max-width: 520px;
-  margin: 0 auto;
-}
-
-/* Mobile: 3 tiles per row */
-@media (max-width: 767px) {
-  .rewardGrid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* Tablet: 4+3 grid */
-@media (min-width: 768px) and (max-width: 1099px) {
-  .rewardGrid {
-    grid-template-columns: repeat(7, 1fr);
-  }
-
-  .rewardGrid .rewardTile:first-child,
-  .rewardGrid .rewardTile:nth-child(2),
-  .rewardGrid .rewardTile:nth-child(3) {
-    grid-column: span 3;
-  }
-
-  .rewardGrid .rewardTile:nth-child(4),
-  .rewardGrid .rewardTile:nth-child(5),
-  .rewardGrid .rewardTile:nth-child(6) {
-    grid-column: span 4;
-  }
-
-  .rewardGrid .rewardTile:last-child {
-    grid-column: span 7;
-  }
-}
-
-/* Desktop: one row of 7 */
-@media (min-width: 1100px) {
-  .rewardGrid {
-    grid-template-columns: repeat(7, 1fr);
-  }
-
-  .rewardGrid .rewardTile {
-    grid-column: span 7;
-  }
-}
-
-/* ============================================================
-   TILE COMPONENT
-   ============================================================ */
-
-.rewardTile {
-  position: relative;
+.summaryRow {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.statTile {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 8px;
+  min-width: 0;
+  border-radius: 14px;
+  background: #120a28;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fadeInUp 0.5s ease forwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+.statTile:hover {
+  border-color: var(--line);
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 12px 24px rgba(109, 40, 217, 0.25);
+}
+.statTile small {
+  display: block;
+  font-size: 0.66rem;
+  color: var(--muted);
+  line-height: 1.15;
+}
+.statTile b {
+  font-size: 1.15rem;
+  font-weight: 800;
+  transition: color 0.3s ease;
+}
+.statTile:hover b {
+  color: var(--gold);
+}
+.statIcon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  transition: all 0.35s ease;
+}
+.statIcon svg {
+  width: 19px;
+  height: 19px;
+}
+.statTile:hover .statIcon {
+  transform: rotate(10deg) scale(1.1);
+}
+.purpleIcon {
+  background: #2a1860;
+  color: var(--violet);
+  box-shadow: 0 0 12px rgba(169, 123, 255, 0.25);
+}
+.greenIcon {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--green);
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+}
+.goldIcon {
+  background: rgba(255, 200, 61, 0.15);
+  color: var(--gold);
+  box-shadow: 0 0 12px rgba(255, 200, 61, 0.25);
+}
+.nextAmount {
+  color: var(--gold);
+}
+.nextAmount small {
+  display: inline;
+  font-size: 0.7rem;
+  color: var(--gold);
+}
+
+/* Ultimate reward */
+.ultimate {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr auto;
   align-items: center;
   gap: 8px;
   padding: 12px;
   border-radius: 16px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  min-height: 360px; /* Consistent height across all tiles */
-  text-align: center;
-  justify-content: space-between;
-}
-
-/* Today/claimable state glow */
-.rewardTile.statusTODAY {
-  border-color: var(--gold);
-  box-shadow:
-    0 0 0 1px rgba(255, 200, 61, 0.3),
-    0 0 28px rgba(255, 200, 61, 0.22);
-  animation: glow 2.4s 0.6s infinite;
-}
-
-/* Claimed state */
-.rewardTile.statusCLAIMED {
-  background: linear-gradient(180deg, rgba(34, 197, 94, 0.1), var(--card));
-  border-color: rgba(34, 197, 94, 0.6);
-}
-
-.rewardTile.statusCLAIMED .rewardAmount {
-  color: var(--green);
-}
-
-.rewardTile.statusCLAIMED .dayPill {
-  background: #06160f;
-  border: 1px solid #1f9d55;
-}
-
-/* Locked state */
-.rewardTile.statusLOCKED .artwork img {
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)) saturate(0.8)
-    brightness(0.9);
-}
-
-/* VIP/Banner state */
-.rewardTile.statusVIP {
-  border-color: rgba(255, 200, 61, 0.65);
-  background: linear-gradient(180deg, rgba(255, 200, 61, 0.08), var(--card));
-  box-shadow: 0 0 24px rgba(255, 200, 61, 0.16);
-  animation: glowPulse 3s ease-in-out infinite;
-}
-
-/* Cooldown state - clock and countdown */
-.rewardTile.statusCOOLDOWN .stateChip {
-  border-color: rgba(169, 123, 255, 0.5);
-  color: #e5d8ff;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ============================================================
-   TILE CONTENT LAYOUT
-   ============================================================ */
-
-.tileContent {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-
-.dayPill {
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: #241450;
-  color: #e2d8ff;
-  font-size: 0.62rem;
-  font-weight: 700;
-  white-space: nowrap;
-  transition: all 0.3s ease;
-}
-
-.dayPill.claimed {
-  background: #06160f;
-  color: #22c55e;
-  border: 1px solid #1f9d55;
-}
-
-.badge {
-  padding: 3px 8px;
-  border-radius: 16px;
-  background: #4c1d95;
-  color: #eadfff;
-  font-size: 0.58rem;
-  font-weight: 700;
-  white-space: nowrap;
-  animation: pop 0.4s ease both;
-}
-
-.badge.gift {
-  background: #6d28d9;
-  color: #fff;
-}
-
-/* Reward label */
-.rewardLabel {
-  font-size: 0.62rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-/* Reward amount */
-.rewardAmount {
-  font-size: 1.35rem;
-  line-height: 1.1;
-  font-weight: 800;
-  transition: color 0.3s ease;
-}
-
-.rewardAmount.gold {
-  color: var(--gold);
-}
-
-.rewardAmount.green {
-  color: var(--green);
-}
-
-.rewardAmount.purple {
-  color: var(--violet);
-}
-
-/* Caption */
-.caption {
-  font-size: 0.58rem;
-  color: var(--muted);
-  min-height: 1.2em;
-  line-height: 1.1;
-}
-
-/* Status chip - pinned to bottom */
-.stateChip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: 100%;
-  padding: 6px 4px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #120a28;
-  color: #a99ccb;
-  font-size: 0.66rem;
-  font-weight: 700;
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  transition: all 0.3s ease;
-}
-
-.stateChip.done {
-  border-color: rgba(34, 197, 94, 0.55);
-  background: rgba(34, 197, 94, 0.1);
-  color: var(--green);
-  font-size: 0.72rem;
-}
-
-.stateChip.gold {
-  border-color: var(--gold);
-  color: var(--gold);
-  background: rgba(255, 200, 61, 0.15);
-}
-
-.stateChip.timer {
-  border-color: rgba(169, 123, 255, 0.5);
-  color: #e5d8ff;
-  font-variant-numeric: tabular-nums;
-}
-
-.stateChip.locked {
-  border-color: rgba(139, 92, 246, 0.3);
-  background: rgba(0, 0, 0, 0.25);
-  color: #a78bfa;
-}
-
-/* Chip variant classes for dynamic state changes */
-.gold-chip {
-  border-color: var(--gold);
-  color: var(--gold);
-  background: rgba(255, 200, 61, 0.15);
-}
-
-.timer-chip {
-  border-color: rgba(169, 123, 255, 0.5);
-  color: #e5d8ff;
-  font-variant-numeric: tabular-nums;
-}
-
-.locked-chip {
-  border-color: rgba(139, 92, 246, 0.3);
-  background: rgba(0, 0, 0, 0.25);
-  color: #a78bfa;
-}
-
-/* ============================================================
-   DAY 7 VIP BANNER
-   ============================================================ */
-
-.vipBanner {
+  background: linear-gradient(120deg, #1a0e3d, #120a28);
+  border: 1px solid rgba(255, 200, 61, 0.22);
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-radius: 20px;
-  background: var(--dark-indigo);
-  border: 1px solid var(--gold);
-  min-height: 80px;
-  gap: 12px;
+  overflow: hidden;
 }
-
-.vipBanner::before {
+.ultimate::before {
   content: "";
   position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(255, 200, 61, 0.2);
-  border: 1px solid var(--gold);
+  inset: -50% -50% -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent,
+    rgba(255, 200, 61, 0.15),
+    transparent
+  );
+  animation: rotate 3s linear infinite;
+  opacity: 0.6;
 }
-
-.vipBanner .badge {
+.crown {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.crown img {
+  position: relative;
+  width: 100%;
+  max-height: 112px;
+  object-fit: contain;
+  animation: float 4.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 16px rgba(255, 200, 61, 0.4));
+}
+.crownGlow {
+  position: absolute;
+  inset: 20% 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.5), transparent 70%);
+  filter: blur(14px);
+  animation: glowPulse 3s ease-in-out infinite;
+}
+.ultimateInfo {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #5e4305;
-  color: var(--gold);
-  font-size: 0.7rem;
-  font-weight: 700;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
-
-.vipBanner .badge img {
-  width: 18px;
-  height: 18px;
+.ultimateInfo span {
+  color: var(--violet);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.ultimateInfo strong {
+  font-size: 2.3rem;
+  line-height: 1.05;
+  font-weight: 800;
+  background: linear-gradient(to bottom, #fff, var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: countUp 1s ease forwards;
+}
+.amazonChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0d0820;
+  font-size: 0.72rem;
+  color: #fff;
+  transition: all 0.3s ease;
+}
+.amazonChip:hover {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(255, 200, 61, 0.3);
+  transform: scale(1.05);
+}
+.amazonChip img {
+  width: 28px;
+  height: 20px;
   object-fit: contain;
 }
-
-.vipBanner .info {
+.ultimateLock {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-}
-
-.vipBanner .info .dayPill {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--gold);
-}
-
-.vipBanner .info .vipTag {
-  font-size: 0.62rem;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-size: 0.74rem;
   color: var(--muted);
-  font-weight: 600;
-  text-transform: uppercase;
 }
-
-.vipBanner .rewardDesc {
-  font-size: 0.75rem;
-  color: #fff;
-  font-weight: 600;
-}
-
-.vipBanner .rewardDesc .currency {
+.ultimateLock b {
   color: var(--gold);
-  font-weight: 700;
+  font-size: 0.85rem;
+}
+.ultimateLock > span {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1c1040;
+  border: 1px solid var(--line);
+  animation: float 3s ease-in-out infinite;
 }
 
-.vipBanner .rightSide {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.vipBanner .lockChip {
+.comeBack {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #120a28;
-  color: #a99ccb;
-  font-size: 0.66rem;
-  font-weight: 700;
-  flex-shrink: 0;
+  gap: 10px;
+  color: #dccff7;
+  font-size: 0.88rem;
+  animation: fadeInUp 0.6s ease both;
+  animation-delay: 120ms;
+}
+.comeBack svg {
+  width: 14px;
+  height: 14px;
+  color: var(--violet);
+  animation: float 3s ease-in-out infinite;
 }
 
-/* ============================================================
-   CLAIM BUTTON (in today state)
-   ============================================================ */
+/* Reward cards: 4 on mobile/tablet (span 3 = 4 per row), span 4 for days 5-7 = 3 per row */
+.rewardGrid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 8px;
+}
+.rewardCard {
+  grid-column: span 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: rise 0.6s ease both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  will-change: transform, border-color, box-shadow;
+}
+
+.rewardCard:nth-child(n + 5) {
+  grid-column: span 4;
+}
+
+.rewardCard:hover {
+  transform: translateY(-8px) scale(1.03);
+  border-color: rgba(169, 123, 255, 0.8);
+  box-shadow: 0 20px 40px rgba(109, 40, 217, 0.4);
+  z-index: 5;
+}
+.rewardCard:hover .dayPill {
+  background: var(--gold);
+  color: #2a1700;
+}
+.cardTop {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 22px;
+}
+.dayPill,
+.badge {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #241450;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all 0.3s ease;
+}
+.badge {
+  background: #4c1d95;
+  color: #eadfff;
+  animation: pop 0.4s ease both;
+}
+.artwork {
+  width: 100%;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  margin: 4px 0;
+  position: relative;
+}
+.artwork img {
+  max-width: 70px;
+  max-height: 60px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+.rewardCard:hover .artwork img {
+  transform: scale(1.15) rotate(-5deg);
+  filter: drop-shadow(0 10px 20px rgba(255, 200, 61, 0.4));
+}
+.artworkFloat img {
+  animation: float 4s ease-in-out infinite;
+}
+.rewardCard h3 {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.rewardAmount {
+  font-size: 1.45rem;
+  line-height: 1.1;
+  font-weight: 800;
+  color: var(--violet);
+  transition: color 0.3s ease;
+}
+.rewardCard:hover .rewardAmount {
+  color: var(--gold);
+}
+.rewardCard p {
+  margin: 0;
+  font-size: 0.64rem;
+  color: var(--muted);
+  min-height: 1.1em;
+}
+.cardAction {
+  margin-top: auto;
+  padding-top: 6px;
+  width: 100%;
+}
 
 .claimButton {
   position: relative;
@@ -573,9 +658,8 @@
   background: linear-gradient(180deg, #ffe066, #ffb21e);
   box-shadow: 0 6px 18px rgba(255, 178, 30, 0.35);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  margin-top: auto;
+  touch-action: manipulation;
 }
-
 .claimButton::after {
   content: "";
   position: absolute;
@@ -589,25 +673,582 @@
   );
   animation: sheen 3s infinite;
 }
-
 .claimButton:hover:not(:disabled) {
   transform: translateY(-3px) scale(1.02);
   box-shadow: 0 14px 30px rgba(255, 178, 30, 0.55);
 }
-
 .claimButton:active:not(:disabled) {
   transform: scale(0.95);
 }
-
 .claimButton:disabled {
   opacity: 0.6;
   cursor: wait;
   pointer-events: none;
 }
+.stateChip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #120a28;
+  color: #a99ccb;
+  font-size: 0.7rem;
+  font-weight: 700;
+  transition: all 0.3s ease;
+}
+.chipDone {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--green);
+  animation: pop 0.4s ease both;
+}
+.chipMissed {
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #f87171;
+}
+.chipTimer {
+  border-color: rgba(169, 123, 255, 0.5);
+  color: #e5d8ff;
+  font-variant-numeric: tabular-nums;
+}
 
-/* ============================================================
-   KEYFRAMES
-   ============================================================ */
+.statusCLAIMED {
+  border-color: rgba(34, 197, 94, 0.6);
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.1), var(--card));
+}
+.statusCLAIMED .rewardAmount {
+  color: var(--green);
+}
+.claimedBadge {
+  position: absolute;
+  right: -2px;
+  top: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: #04210f;
+  animation: pop 0.4s ease both;
+}
+.statusTODAY {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(255, 200, 61, 0.14), var(--card));
+  box-shadow:
+    0 0 0 1px rgba(255, 200, 61, 0.3),
+    0 0 28px rgba(255, 200, 61, 0.22);
+  animation:
+    rise 0.5s both,
+    glow 2.4s 0.6s infinite;
+}
+.statusTODAY .rewardAmount {
+  color: var(--gold);
+}
+.todayTab {
+  position: absolute;
+  right: -7px;
+  top: -11px;
+  padding: 3px 10px;
+  border-radius: 0 13px 0 10px;
+  background: var(--gold);
+  color: #2a1700;
+  font-size: 0.66rem;
+  font-weight: 800;
+  animation: pop 0.4s ease both;
+}
+.statusMISSED {
+  opacity: 0.6;
+}
+.statusLOCKED .artwork img {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)) saturate(0.8)
+    brightness(0.9);
+}
+.vipCard {
+  border-color: rgba(255, 200, 61, 0.65);
+  background: linear-gradient(180deg, rgba(255, 200, 61, 0.08), var(--card));
+  box-shadow: 0 0 24px rgba(255, 200, 61, 0.16);
+  animation: glowPulse 3s ease-in-out infinite;
+}
+.vipCard .badge {
+  background: #5e4305;
+  color: var(--gold);
+}
+.vipCard .artwork img {
+  max-width: 84px;
+  max-height: 66px;
+}
+
+/* Why maintain */
+.whyPanel {
+  border: 1px solid var(--line);
+  background: #0b0619;
+  border-radius: 18px;
+  padding: 16px 8px 14px;
+}
+.whyPanel h2 {
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: center;
+}
+.whyPanel h2 svg {
+  width: 14px;
+  height: 14px;
+  color: var(--gold);
+  flex: none;
+}
+.benefitsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.benefitsGrid article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  text-align: center;
+  animation: fadeInUp 0.6s ease both;
+  animation-delay: 0.6s;
+}
+.benefitsGrid article + article {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+.benefitsGrid img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+.benefitsGrid article:hover img {
+  transform: translateY(-6px) scale(1.15) rotate(5deg);
+  filter: drop-shadow(0 8px 16px rgba(255, 200, 61, 0.3));
+}
+.benefitsGrid b {
+  font-size: 0.72rem;
+}
+.benefitsGrid p {
+  margin: 0;
+  font-size: 0.62rem;
+  color: var(--muted);
+}
+
+/* Trust strip */
+.trustStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #0b0619;
+  font-size: 0.8rem;
+  transition: all 0.3s ease;
+}
+.trustStrip:hover {
+  border-color: var(--violet);
+  box-shadow: 0 0 20px rgba(169, 123, 255, 0.25);
+  transform: scale(1.01);
+}
+.trustStrip > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.trustStrip strong {
+  color: var(--gold);
+}
+.trustStrip small {
+  color: var(--muted);
+}
+.trustChevron {
+  color: var(--muted);
+  transition: transform 0.3s ease;
+}
+.trustStrip:hover .trustChevron {
+  transform: translateX(4px);
+}
+.trustBadge {
+  flex: none;
+}
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+  animation: float 3s ease-in-out infinite;
+}
+.brandMark b {
+  font-size: 0.78rem;
+}
+
+/* Modals */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(5, 2, 14, 0.85);
+  backdrop-filter: blur(12px);
+  animation: fadeIn 0.3s ease;
+}
+.calendarModal,
+.claimModal {
+  position: relative;
+  width: min(100%, 380px);
+  padding: 26px 20px 22px;
+  border-radius: 26px;
+  text-align: center;
+  background: linear-gradient(170deg, #2b1466, #0e0820 70%);
+  border: 1px solid rgba(255, 200, 61, 0.35);
+  box-shadow: 0 0 80px rgba(109, 40, 217, 0.55);
+  animation: pop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.closeButton {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #150d2e;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  transition: all 0.3s ease;
+}
+.closeButton:hover {
+  background: #21124a;
+  transform: rotate(90deg);
+  border-color: var(--violet);
+}
+.modalHeading img {
+  width: 74px;
+  margin: 0 auto 4px;
+  display: block;
+  animation: float 3s ease-in-out infinite;
+}
+.modalHeading h2,
+.claimModal h2 {
+  margin: 4px 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.modalHeading p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.calendarDays {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.calendarDay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #120a28;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  transition: all 0.3s ease;
+}
+.calendarDay:hover {
+  border-color: var(--gold);
+  transform: scale(1.05);
+  box-shadow: 0 0 16px rgba(255, 200, 61, 0.2);
+}
+.calendarDay svg {
+  width: 22px;
+  height: 22px;
+}
+.calendarDay img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.calendarDay small {
+  font-size: 0.64rem;
+}
+.calendarCLAIMED {
+  border-color: rgba(34, 197, 94, 0.5);
+  color: var(--green);
+}
+.calendarTODAY {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 16px rgba(255, 200, 61, 0.25);
+  animation: glowPulse 2s ease-in-out infinite;
+}
+.calendarMISSED {
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #f87171;
+}
+.claimModal p {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.claimModal > small {
+  display: block;
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.claimArt,
+.successArt {
+  width: 140px;
+  margin: -4px auto 4px;
+  display: block;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 12px 24px rgba(124, 58, 237, 0.6));
+}
+.adBox {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(169, 123, 255, 0.45);
+  background: rgba(255, 255, 255, 0.04);
+}
+.adBox > span {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.adBox > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--gold);
+}
+.progressTrack {
+  height: 6px;
+  border-radius: 6px;
+  background: #2a1f4d;
+  overflow: hidden;
+}
+.progressTrack span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--violet), var(--gold));
+  animation: progress 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.successModal {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.successGlow {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  width: 260px;
+  height: 260px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    circle,
+    rgba(255, 200, 61, 0.35),
+    transparent 65%
+  );
+  pointer-events: none;
+  animation: glowPulse 3s ease-in-out infinite;
+}
+.successArt {
+  position: relative;
+  width: 170px;
+  animation: bounceIn 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.successAmount {
+  position: relative;
+  font-size: 2.8rem;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1.1;
+  text-shadow: 0 0 28px rgba(255, 200, 61, 0.5);
+  animation: countUp 1.2s ease forwards;
+}
+.successAmount small {
+  font-size: 1rem;
+}
+.successModal .claimButton {
+  margin-top: 14px;
+  max-width: 220px;
+}
+
+/* Loader, error, skeleton */
+.loaderScreen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background:
+    radial-gradient(
+      600px 360px at 50% 30%,
+      rgba(109, 40, 217, 0.35),
+      transparent 70%
+    ),
+    #07040f;
+  color: #fff;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.loaderCoin {
+  width: 110px;
+  animation: float 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 12px 30px rgba(255, 200, 61, 0.35));
+}
+.loaderBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  animation: fadeInUp 0.6s ease both;
+}
+.loaderBrand b {
+  color: var(--gold, #ffc83d);
+}
+.loaderSpinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(169, 123, 255, 0.25);
+  border-top-color: #ffc83d;
+  animation: spin 0.9s linear infinite;
+}
+.loaderScreen p {
+  margin: 0;
+  color: #b7a9d9;
+  font-size: 0.9rem;
+  animation: fadeIn 0.6s ease both;
+}
+.loadError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.loadError img {
+  width: 90px;
+  opacity: 0.85;
+  animation: float 3s ease-in-out infinite;
+}
+.loadError button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: 99px;
+  border: 1px solid rgba(169, 123, 255, 0.5);
+  background: #150d2e;
+  color: #fff;
+  font-weight: 700;
+  transition: all 0.3s ease;
+}
+.loadError button:hover {
+  border-color: var(--violet);
+  box-shadow: 0 0 16px rgba(169, 123, 255, 0.35);
+  transform: scale(1.05);
+}
+.skeletonHeader,
+.skeletonHero,
+.skeletonPanel,
+.skeletonStats i,
+.skeletonUltimate,
+.skeletonCards i,
+.skeletonWhy {
+  border-radius: 16px;
+  border: 1px solid rgba(139, 92, 246, 0.18);
+  background: linear-gradient(100deg, #0e0820 30%, #1f1244 50%, #0e0820 70%) 0
+    0 / 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+.skeletonHeader {
+  height: 46px;
+}
+.skeletonHero {
+  height: 130px;
+}
+
+@media (min-width: 768px) {
+  .skeletonHero {
+    height: 170px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .skeletonHero {
+    height: 180px;
+  }
+}
+.skeletonPanel {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: none;
+  background: var(--panel, #0e0820);
+}
+.skeletonStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.skeletonStats i {
+  display: block;
+  height: 60px;
+}
+.skeletonUltimate {
+  display: block;
+  height: 120px;
+}
+.skeletonCards {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 8px;
+}
+.skeletonCards i {
+  display: block;
+  grid-column: span 3;
+  height: 190px;
+}
+.skeletonCards i:nth-child(n + 5) {
+  grid-column: span 4;
+}
+.skeletonWhy {
+  display: block;
+  height: 110px;
+}
 
 @keyframes float {
   0%,
@@ -618,7 +1259,6 @@
     transform: translateY(-8px);
   }
 }
-
 @keyframes flicker {
   0%,
   100% {
@@ -628,34 +1268,29 @@
     transform: scale(1.08) rotate(-3deg);
   }
 }
-
 @keyframes rise {
   from {
     opacity: 0;
     transform: translateY(18px);
   }
 }
-
 @keyframes pop {
   from {
     opacity: 0;
     transform: scale(0.8);
   }
 }
-
 @keyframes fadeIn {
   from {
     opacity: 0;
   }
 }
-
 @keyframes fadeInUp {
   from {
     opacity: 0;
     transform: translateY(14px);
   }
 }
-
 @keyframes glow {
   0%,
   100% {
@@ -669,7 +1304,6 @@
       0 0 40px rgba(255, 200, 61, 0.4);
   }
 }
-
 @keyframes glowPulse {
   0%,
   100% {
@@ -681,7 +1315,6 @@
     transform: scale(1.05);
   }
 }
-
 @keyframes sheen {
   0% {
     transform: translateX(-120%);
@@ -691,7 +1324,29 @@
     transform: translateX(120%);
   }
 }
-
+@keyframes progress {
+  to {
+    width: 100%;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
 @keyframes countUp {
   from {
     opacity: 0;
@@ -702,12 +1357,59 @@
     transform: scale(1);
   }
 }
+@keyframes bounceIn {
+  from,
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  }
+  from {
+    opacity: 0;
+    transform: scale3d(0.3, 0.3, 0.3);
+  }
+  20% {
+    transform: scale3d(1.1, 1.1, 1.1);
+  }
+  40% {
+    transform: scale3d(0.9, 0.9, 0.9);
+  }
+  60% {
+    transform: scale3d(1.03, 1.03, 1.03);
+  }
+  80% {
+    transform: scale3d(0.97, 0.97, 0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+@keyframes gradientShift {
+  0% {
+    background-position:
+      0% 0%,
+      0% 0%,
+      auto;
+  }
+  50% {
+    background-position:
+      100% 0%,
+      100% 100%,
+      auto;
+  }
+  100% {
+    background-position:
+      0% 100%,
+      100% 0%,
+      auto;
+  }
+}
 
-/* ============================================================
-   TABLET RESPONSIVE (768px-1099px)
-   ============================================================ */
-
-@media (min-width: 768px) and (max-width: 1099px) {
+/* Tablet */
+@media (min-width: 768px) {
   .page {
     padding: 24px 24px 48px;
   }
@@ -715,122 +1417,153 @@
     max-width: 860px;
     gap: 18px;
   }
-  .page h1 {
+  .mainPanel {
+    padding: 20px;
+    gap: 16px;
+  }
+  .header h1 {
     font-size: 1.45rem;
   }
-
-  .rewardGrid {
-    max-width: 720px;
+  .artwork {
+    height: 78px;
   }
-
-  .rewardTile {
-    min-height: 380px;
+  .artwork img {
+    max-width: 88px;
+    max-height: 78px;
   }
-
-  .dayPill {
-    font-size: 0.66rem;
-    padding: 3px 9px;
+  .vipCard .artwork img {
+    max-width: 104px;
+    max-height: 80px;
   }
-
-  .badge {
-    font-size: 0.62rem;
-    padding: 3px 8px;
+  .rewardCard {
+    padding: 14px 10px;
   }
-
+  .rewardCard h3 {
+    font-size: 0.85rem;
+  }
+  .rewardCard p {
+    font-size: 0.74rem;
+  }
   .rewardAmount {
-    font-size: 1.25rem;
+    font-size: 1.75rem;
   }
-
-  .stateChip {
-    font-size: 0.68rem;
-    padding: 5px 3px;
+  .dayPill,
+  .badge {
+    font-size: 0.76rem;
+  }
+  .benefitsGrid img {
+    width: 64px;
+    height: 64px;
+  }
+  .benefitsGrid b {
+    font-size: 0.86rem;
+  }
+  .benefitsGrid p {
+    font-size: 0.74rem;
+  }
+  .ultimateInfo strong {
+    font-size: 3rem;
+  }
+  .crown img {
+    max-height: 140px;
+  }
+  .statTile b {
+    font-size: 1.35rem;
+  }
+  .statTile small {
+    font-size: 0.78rem;
   }
 }
 
-/* ============================================================
-   DESKTOP RESPONSIVE (1100px+)
-   ============================================================ */
-
+/* Desktop */
 @media (min-width: 1100px) {
   .container {
     max-width: 1000px;
     gap: 16px;
   }
-
-  .rewardTile {
-    min-height: 400px;
+  .mainPanel {
+    padding: 20px;
+    gap: 16px;
   }
-
-  .dayPill {
-    font-size: 0.72rem;
-    padding: 4px 11px;
+  .summaryRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: stretch;
   }
-
-  .badge {
-    font-size: 0.68rem;
-    padding: 4px 9px;
+  .stats {
+    grid-template-columns: 1fr;
+    align-content: stretch;
   }
-
+  .statTile {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .statIcon {
+    width: 38px;
+    height: 38px;
+  }
+  .rewardGrid {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+  }
+  .rewardCard,
+  .rewardCard:nth-child(n + 5) {
+    grid-column: auto;
+    padding: 16px 10px;
+  }
+  .artwork {
+    height: 78px;
+  }
+  .artwork img {
+    max-width: 88px;
+    max-height: 78px;
+  }
+  .vipCard .artwork img {
+    max-width: 104px;
+    max-height: 80px;
+  }
   .rewardAmount {
-    font-size: 1.5rem;
+    font-size: 1.6rem;
   }
-
-  .stateChip {
-    font-size: 0.74rem;
-    padding: 6px 4px;
+  .skeletonCards {
+    gap: 8px;
   }
-
-  .claimButton {
-    font-size: 0.82rem;
-    padding: 8px 8px;
+  .ultimateInfo strong {
+    font-size: 2.7rem;
+  }
+  .statTile b {
+    font-size: 1.05rem;
   }
 }
 
-/* ============================================================
-   VERY SMALL PHONES (max-width: 440px)
-   ============================================================ */
-
+/* Very small phones */
 @media (max-width: 440px) {
   .claimButton svg {
     display: none;
   }
   .claimButton {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     padding: 7px 2px;
   }
   .dayPill,
   .badge {
-    font-size: 0.56rem;
-    padding: 3px 6px;
-  }
-  .stateChip {
-    font-size: 0.6rem;
-    gap: 2px;
+    font-size: 0.62rem;
+    padding: 3px 7px;
   }
   .claimedBadge {
     right: -4px;
     top: -7px;
     width: 18px;
     height: 18px;
-    background: #22c55e;
-    color: #04210f;
   }
-  .todayTab {
-    top: 0;
-    right: 0;
-    padding: 2px 6px;
-    border-radius: 0 12px 0 8px;
-    background: #f2b73a;
-    color: #3a2300;
-    font-size: 8px;
-    font-weight: 700;
+  .stateChip {
+    font-size: 0.66rem;
+    gap: 3px;
   }
 }
 
-/* ============================================================
-   VERY SMALL PHONES (max-width: 340px)
-   ============================================================ */
-
+/* Very small phones */
 @media (max-width: 340px) {
   .page {
     padding: 10px 10px 30px;
@@ -848,33 +1581,585 @@
     max-width: 54px;
   }
   .rewardAmount {
-    font-size: 1.15rem;
+    font-size: 1.25rem;
   }
   .calendarButton {
     padding: 8px;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
   }
   .benefitsGrid p {
     display: none;
   }
 }
 
-/* ============================================================
-   HOVER-ONLY ENHANCEMENTS
-   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::before,
+  .page *::after,
+  .loaderScreen *,
+  .overlay,
+  .overlay * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
+/* 1280px+ Desktop */
+@media (min-width: 1280px) {
+  .page {
+    padding: 32px 32px 64px;
+  }
+  .container {
+    max-width: 1240px;
+    gap: 20px;
+  }
+  .banner {
+    max-height: none;
+  }
+  .rewardCard {
+    padding: 20px 12px;
+  }
+  .rewardCard h3 {
+    font-size: 0.95rem;
+  }
+  .rewardCard p {
+    font-size: 0.82rem;
+  }
+  .rewardAmount {
+    font-size: 1.9rem;
+  }
+  .artwork img {
+    max-width: 120px;
+    max-height: 104px;
+  }
+  .vipCard .artwork img {
+    max-width: 140px;
+    max-height: 108px;
+  }
+  .ultimateInfo strong {
+    font-size: 3.2rem;
+  }
+  .crown img {
+    max-height: 170px;
+  }
+  .statTile b {
+    font-size: 1.25rem;
+  }
+  .benefitsGrid img {
+    width: 80px;
+    height: 80px;
+  }
+  .mainPanel {
+    padding: 28px;
+  }
+  .hero:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 60px rgba(109, 40, 217, 0.4), 0 0 0 1px rgba(255, 200, 61, 0.2);
+  }
+  .hero:hover::before {
+    opacity: 1;
+  }
+}
+
+/* 1700px+ */
+@media (min-width: 1700px) {
+  .container {
+    max-width: 1360px;
+  }
+}
+
+/* Hover wrap for touch devices */
 @media (hover: hover) {
-  .rewardTile:not(.statusCLAIMED):not(.statusLOCKED):not(.statusTODAY):hover {
-    border-color: rgba(169, 123, 255, 0.5);
-    transform: translateY(-4px) scale(1.02);
-    box-shadow: 0 12px 24px rgba(109, 40, 217, 0.25);
+  .hero:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 60px rgba(109, 40, 217, 0.4), 0 0 0 1px rgba(255, 200, 61, 0.2);
+  }
+  .hero:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Toast notifications */
+.toastOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 16px;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 320px;
+  width: 100%;
+}
+@keyframes slideIn {
+  from {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.toast.success {
+  background: linear-gradient(135deg, #1a1f2f, #0e0820);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #f1f5f9;
+}
+.toast.success .toast-icon {
+  color: var(--green);
+}
+.toast.error {
+  background: linear-gradient(135deg, #2a1f25, #1a0d1f);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #fef3f3;
+}
+.toast.error .toast-icon {
+  color: #f87171;
+}
+.toast.default {
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  border: 1px solid rgba(169, 123, 255, 0.3);
+  color: #f1f5f9;
+}
+.toast.default .toast-icon {
+  color: var(--violet);
+}
+.toast-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.toast-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.toast-message {
+  flex: 1;
+}
+.toast-message .toast-title {
+  font-weight: 700;
+  font-size: 0.875rem;
+  margin-bottom: 2px;
+}
+.toast-message .toast-description {
+  font-size: 0.75rem;
+  color: #a0aec0;
+  margin-top: 2px;
+}
+.toast-action {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--violet);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.statIcon .statArt {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+@media (min-width: 1100px) {
+  .statIcon .statArt {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.btnArt { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.lockArt { width: 70%; height: 70%; object-fit: contain; }
+.lockMini { width: 14px; height: 14px; object-fit: contain; flex: none; }
+
+/* ============================================================
+   REORDER: streak rewards as 3 + 3 + 1 (Day 1-3, Day 4-6, Day 7 banner)
+   Only the grid order and the Claim button changed; the theme is untouched.
+   Desktop (1100px+) keeps its existing single row.
+   ============================================================ */
+@media (max-width: 1099px) {
+  .rewardGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  .rewardTile:not(.statusCLAIMED):not(.statusLOCKED):not(.statusTODAY):hover .dayPill {
-    background: #3a217f;
+  .rewardGrid .rewardCard,
+  .rewardGrid .rewardCard:nth-child(n + 5) {
+    grid-column: auto;
+    min-width: 0;
   }
 
-  .rewardTile:not(.statusCLAIMED):not(.statusLOCKED):not(.statusTODAY):hover .rewardAmount {
-    color: var(--violet);
+  /* Day 7: full-width banner, same card, laid out horizontally */
+  .rewardGrid .vipCard,
+  .rewardGrid .vipCard:nth-child(n + 5) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) 112px;
+    grid-template-areas:
+      "art top action"
+      "art title action"
+      "art amount action"
+      "art caption action";
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+
+  .vipCard .artwork {
+    grid-area: art;
+    height: 80px;
+    margin: 0;
+  }
+
+  .vipCard .cardTop {
+    grid-area: top;
+    justify-content: flex-start;
+  }
+
+  .vipCard h3 {
+    grid-area: title;
+  }
+
+  .vipCard .rewardAmount {
+    grid-area: amount;
+  }
+
+  .vipCard p {
+    grid-area: caption;
+  }
+
+  .vipCard .cardAction {
+    grid-area: action;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* Claim button: text fully visible and centered (arrow icon removed) */
+.rewardCard .claimButton {
+  min-height: 34px;
+  padding: 0 6px;
+  gap: 3px;
+  font-size: 0.72rem;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.rewardCard .claimButton svg {
+  display: none;
+}
+
+.rewardCard .claimButton small {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.rewardCard .todayTab {
+  padding: 3px 8px;
+  font-size: 0.6rem;
+}
+
+/* ============================================================
+   DAY 7: ULTIMATE REWARD banner (gold frame, glowing crown, sparkles)
+   ============================================================ */
+.rewardGrid .vipCard {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(150px 100px at 16% 50%, rgba(255, 200, 61, 0.3), transparent 70%) padding-box,
+    linear-gradient(135deg, #2e1d06 0%, #1b1040 55%, #0d0820 100%) padding-box,
+    linear-gradient(135deg, #ffe680, #b8860b 35%, #a97bff 70%, #ffc83d) border-box;
+  box-shadow:
+    0 0 28px rgba(255, 200, 61, 0.22),
+    inset 0 0 26px rgba(255, 200, 61, 0.07);
+}
+
+/* light sweep */
+.rewardGrid .vipCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateX(-120%);
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 236, 160, 0.16) 50%, transparent 62%);
+  animation: sheen 4.5s ease-in-out infinite;
+}
+
+/* twinkling sparkles */
+.rewardGrid .vipCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 10% 24%, #fff 0 1px, transparent 1.8px),
+    radial-gradient(circle at 34% 82%, #ffe066 0 1.2px, transparent 2px),
+    radial-gradient(circle at 52% 14%, #fff 0 1px, transparent 1.8px),
+    radial-gradient(circle at 74% 78%, #ffe066 0 1.2px, transparent 2px),
+    radial-gradient(circle at 90% 22%, #fff 0 1px, transparent 1.8px);
+  animation: vipTwinkle 3s ease-in-out infinite alternate;
+}
+
+.rewardGrid .vipCard > * {
+  position: relative;
+  z-index: 2;
+}
+
+.rewardGrid .vipCard .artwork img,
+.rewardGrid .vipCard.statusLOCKED .artwork img {
+  max-width: 100px;
+  max-height: 84px;
+  filter: drop-shadow(0 0 14px rgba(255, 200, 61, 0.55)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+
+.rewardGrid .vipCard .dayPill {
+  background: rgba(255, 200, 61, 0.14);
+  border: 1px solid rgba(255, 200, 61, 0.45);
+  color: #ffe3a0;
+}
+
+.rewardGrid .vipCard .badge {
+  background: linear-gradient(180deg, #ffe680, #e0a21a);
+  color: #2a1700;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 12px rgba(255, 200, 61, 0.45);
+}
+
+.rewardGrid .vipCard h3 {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd666;
+}
+
+.rewardGrid .vipCard .rewardAmount,
+.rewardGrid .vipCard:hover .rewardAmount {
+  font-size: 2.1rem;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff6c2, #ffc83d 55%, #e08a00);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(255, 200, 61, 0.4));
+}
+
+.rewardGrid .vipCard p {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 0;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 200, 61, 0.3);
+  color: #f3e6c0;
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+.rewardGrid .vipCard .stateChip {
+  background: rgba(0, 0, 0, 0.35);
+  border-color: rgba(255, 200, 61, 0.45);
+  color: #ffe3a0;
+}
+
+@media (max-width: 1099px) {
+  .rewardGrid .vipCard,
+  .rewardGrid .vipCard:nth-child(n + 5) {
+    grid-template-columns: 92px minmax(0, 1fr) 100px;
+    padding: 12px;
+  }
+
+  .rewardGrid .vipCard .artwork {
+    height: 88px;
+    margin-left: -6px;
+  }
+}
+
+@keyframes vipTwinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rewardGrid .vipCard::before,
+  .rewardGrid .vipCard::after {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   DESKTOP (1100px+): same 3 + 3 + 1 order, Day 7 as a wide banner
+   ============================================================ */
+@media (min-width: 1100px) {
+  .rewardGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 920px;
+    margin-inline: auto;
+  }
+
+  .rewardGrid .rewardCard,
+  .rewardGrid .rewardCard:nth-child(n + 5) {
+    grid-column: auto;
+    min-width: 0;
+    padding: 16px 12px;
+  }
+
+  .rewardGrid .vipCard,
+  .rewardGrid .vipCard:nth-child(n + 5) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr) 200px;
+    grid-template-areas:
+      "art top action"
+      "art title action"
+      "art amount action"
+      "art caption action";
+    align-items: center;
+    column-gap: 20px;
+    row-gap: 4px;
+    padding: 18px 26px;
+    text-align: left;
+  }
+
+  .vipCard .artwork {
+    grid-area: art;
+    height: 130px;
+    margin: 0;
+  }
+
+  .rewardGrid .vipCard .artwork img,
+  .rewardGrid .vipCard.statusLOCKED .artwork img {
+    max-width: 165px;
+    max-height: 130px;
+  }
+
+  .vipCard .cardTop {
+    grid-area: top;
+    justify-content: flex-start;
+  }
+
+  .vipCard h3 {
+    grid-area: title;
+  }
+
+  .vipCard .rewardAmount {
+    grid-area: amount;
+  }
+
+  .vipCard p {
+    grid-area: caption;
+  }
+
+  .vipCard .cardAction {
+    grid-area: action;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rewardGrid .vipCard h3 {
+    font-size: 0.8rem;
+  }
+
+  .rewardGrid .vipCard .rewardAmount,
+  .rewardGrid .vipCard:hover .rewardAmount {
+    font-size: 3rem;
+  }
+
+  .rewardGrid .vipCard p {
+    font-size: 0.8rem;
+    padding: 3px 12px;
+  }
+}
+
+/* Desktop: spread the 3 + 3 + 1 grid across the full panel width */
+@media (min-width: 1100px) {
+  .rewardGrid {
+    max-width: none;
+    margin-inline: 0;
+    gap: 20px;
+  }
+
+  .rewardGrid .rewardCard,
+  .rewardGrid .rewardCard:nth-child(n + 5) {
+    padding: 22px 20px 20px;
+    gap: 6px;
+  }
+
+  .rewardGrid .rewardCard:not(.vipCard) .artwork {
+    height: 110px;
+  }
+
+  .rewardGrid .rewardCard:not(.vipCard) .artwork img {
+    max-width: 130px;
+    max-height: 110px;
+  }
+
+  .rewardGrid .rewardCard:not(.vipCard) h3 {
+    font-size: 1.05rem;
+  }
+
+  .rewardGrid .rewardCard:not(.vipCard) .rewardAmount {
+    font-size: 2.1rem;
+  }
+
+  .rewardGrid .rewardCard:not(.vipCard) p {
+    font-size: 0.85rem;
+  }
+
+  .rewardGrid .rewardCard:not(.vipCard) .cardAction {
+    padding-top: 12px;
+  }
+
+  .rewardGrid .vipCard,
+  .rewardGrid .vipCard:nth-child(n + 5) {
+    grid-template-columns: 240px minmax(0, 1fr) 280px;
+    column-gap: 28px;
+    padding: 22px 34px;
+  }
+
+  .vipCard .artwork {
+    height: 150px;
+  }
+
+  .rewardGrid .vipCard .artwork img,
+  .rewardGrid .vipCard.statusLOCKED .artwork img {
+    max-width: 220px;
+    max-height: 150px;
+  }
+
+  .rewardGrid .vipCard h3 {
+    font-size: 0.95rem;
+  }
+
+  .rewardGrid .vipCard .rewardAmount,
+  .rewardGrid .vipCard:hover .rewardAmount {
+    font-size: 3.6rem;
+  }
+
+  .rewardGrid .vipCard p {
+    font-size: 0.9rem;
   }
 }
