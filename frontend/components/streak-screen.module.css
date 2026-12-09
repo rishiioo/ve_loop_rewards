@@ -565,12 +565,13 @@
 .cardTop {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 6px;
   width: 100%;
-  min-height: 22px;
+  min-height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
 }
 .dayPill,
 .badge {
@@ -751,11 +752,9 @@
   color: var(--gold);
 }
 .todayTab {
-  position: absolute;
-  right: -7px;
-  top: -11px;
+  margin-left: auto;
   padding: 3px 10px;
-  border-radius: 0 13px 0 10px;
+  border-radius: 10px;
   background: var(--gold);
   color: #2a1700;
   font-size: 0.66rem;

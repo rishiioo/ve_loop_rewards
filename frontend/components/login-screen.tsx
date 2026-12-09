@@ -9,12 +9,7 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
-  ShieldCheck,
   Sparkles,
-  Flame,
-  Gift,
-  Coins,
-  Crown,
 } from "lucide-react";
 import { login, googleLogin } from "@/services/authApi";
 import { useAuth } from "./auth-provider";
@@ -88,10 +83,6 @@ export function LoginScreen() {
           aria-label="VELoop Rewards welcome"
         >
           <div className={styles.brand}>
-            <span className={styles.logo}>
-              <ShieldCheck size={26} />
-              <b>VR</b>
-            </span>
             <span>
               VELoop <em>Rewards</em>
             </span>
@@ -112,17 +103,27 @@ export function LoginScreen() {
           </div>
           <div className={styles.artStage} aria-hidden="true">
             <div className={styles.artGlow} />
-            <div className={`${styles.floatIcon} ${styles.coin}`}>
-              <Coins size={39} />
-            </div>
-            <div className={`${styles.floatIcon} ${styles.gift}`}>
-              <Gift size={53} />
-            </div>
-            <div className={`${styles.floatIcon} ${styles.crown}`}>
-              <Crown size={58} />
-            </div>
+            <img
+              src="/assets/VEs_Coin.png"
+              alt=""
+              className={`${styles.floatArt} ${styles.artCoin}`}
+              draggable={false}
+            />
+            <img
+              src="/assets/Day-4.png"
+              alt=""
+              className={`${styles.floatArt} ${styles.artGift}`}
+              draggable={false}
+            />
+            <img
+              src="/assets/Day-7.png"
+              alt=""
+              className={`${styles.floatArt} ${styles.artCrown}`}
+              draggable={false}
+            />
             <div className={styles.artCaption}>
-              <Flame size={16} /> Your next reward is one day away
+              <img src="/assets/Flame.png" alt="" /> Your next reward is one day
+              away
             </div>
           </div>
           <div className={styles.heroFooter}>
@@ -131,10 +132,6 @@ export function LoginScreen() {
         </section>
         <section className={styles.formSide}>
           <div className={styles.mobileBrand}>
-            <span className={styles.logo}>
-              <ShieldCheck size={26} />
-              <b>VR</b>
-            </span>
             <span>
               VELoop <em>Rewards</em>
             </span>
@@ -142,7 +139,7 @@ export function LoginScreen() {
           <div className={styles.formCard}>
             <div className={styles.formHeading}>
               <span className={styles.formMark}>
-                <Flame size={19} fill="currentColor" />
+                <img src="/assets/Flame.png" alt="" width={24} height={24} />
               </span>
               <p className={styles.eyebrow}>GOOD TO HAVE YOU BACK</p>
               <h2>Welcome back</h2>
@@ -257,7 +254,12 @@ export function LoginScreen() {
               New here? <Link to="/register">Create account</Link>
             </p>
             <div className={styles.trust}>
-              <ShieldCheck size={16} />
+              <img
+                src="/assets/Lock-3d.svg"
+                alt=""
+                className={styles.trustArt}
+                draggable={false}
+              />
               <span>
                 Official rewards only on <strong>VeloopRewards.in</strong>
               </span>

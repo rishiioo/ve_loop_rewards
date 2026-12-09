@@ -11,10 +11,6 @@ import {
   Mail,
   ShieldCheck,
   Sparkles,
-  Flame,
-  Gift,
-  Coins,
-  Crown,
 } from "lucide-react";
 import { register, googleLogin } from "@/services/authApi";
 import { useAuth } from "@/components/auth-provider";
@@ -90,7 +86,7 @@ export function RegisterScreen() {
         >
           <div className={styles.brand}>
             <span className={styles.logo}>
-              <ShieldCheck size={26} />
+              <img src="/icon.svg" alt="VR Logo" width="26" height="26" />
               <b>VR</b>
             </span>
             <span>
@@ -113,17 +109,27 @@ export function RegisterScreen() {
           </div>
           <div className={styles.artStage} aria-hidden="true">
             <div className={styles.artGlow} />
-            <div className={`${styles.floatIcon} ${styles.coin}`}>
-              <Coins size={39} />
-            </div>
-            <div className={`${styles.floatIcon} ${styles.gift}`}>
-              <Gift size={53} />
-            </div>
-            <div className={`${styles.floatIcon} ${styles.crown}`}>
-              <Crown size={58} />
-            </div>
+            <img
+              src="/assets/VEs_Coin.png"
+              alt=""
+              className={`${styles.floatArt} ${styles.artCoin}`}
+              draggable={false}
+            />
+            <img
+              src="/assets/Day-4.png"
+              alt=""
+              className={`${styles.floatArt} ${styles.artGift}`}
+              draggable={false}
+            />
+            <img
+              src="/assets/Day-7.png"
+              alt=""
+              className={`${styles.floatArt} ${styles.artCrown}`}
+              draggable={false}
+            />
             <div className={styles.artCaption}>
-              <Flame size={16} /> Your next reward is one day away
+              <img src="/assets/Flame.png" alt="" /> Your next reward is one day
+              away
             </div>
           </div>
           <div className={styles.heroFooter}>
@@ -133,7 +139,7 @@ export function RegisterScreen() {
         <section className={styles.formSide}>
           <div className={styles.mobileBrand}>
             <span className={styles.logo}>
-              <ShieldCheck size={26} />
+              <img src="/icon.svg" alt="VR Logo" width="26" height="26" />
               <b>VR</b>
             </span>
             <span>
@@ -143,7 +149,7 @@ export function RegisterScreen() {
           <div className={styles.formCard}>
             <div className={styles.formHeading}>
               <span className={styles.formMark}>
-                <Flame size={19} fill="currentColor" />
+                <img src="/assets/Flame.png" alt="" width={24} height={24} />
               </span>
               <p className={styles.eyebrow}>CREATE YOUR ACCOUNT</p>
               <h2>Welcome</h2>
