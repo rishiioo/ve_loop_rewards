@@ -591,8 +591,9 @@
 .artwork {
   width: 100%;
   height: 60px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 4px 0;
   position: relative;
 }
@@ -605,6 +606,10 @@
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
   transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
+}
+.artwork[data-type="gift-card"] img {
+  max-width: 64px;
+  max-height: 48px;
 }
 .rewardCard:hover .artwork img {
   transform: scale(1.15) rotate(-5deg);
@@ -1560,6 +1565,17 @@
     font-size: 0.66rem;
     gap: 3px;
   }
+  .rewardGrid .rewardCard:not(.vipCard) .artwork {
+    height: 46px;
+  }
+  .rewardGrid .rewardCard:not(.vipCard) .artwork img {
+    max-width: 58px;
+    max-height: 44px;
+  }
+  .rewardGrid .rewardCard:not(.vipCard) .artwork[data-type="gift-card"] img {
+    max-width: 50px;
+    max-height: 36px;
+  }
 }
 
 /* Very small phones */
@@ -1795,6 +1811,19 @@
   .rewardGrid .rewardCard:nth-child(n + 5) {
     grid-column: auto;
     min-width: 0;
+  }
+
+  .rewardGrid .rewardCard:not(.vipCard) .artwork {
+    height: 52px;
+    margin: 2px 0;
+  }
+  .rewardGrid .rewardCard:not(.vipCard) .artwork img {
+    max-width: 66px;
+    max-height: 48px;
+  }
+  .rewardGrid .rewardCard:not(.vipCard) .artwork[data-type="gift-card"] img {
+    max-width: 58px;
+    max-height: 40px;
   }
 
   /* Day 7: full-width banner, same card, laid out horizontally */
@@ -2162,3 +2191,5 @@
     font-size: 0.9rem;
   }
 }
+
+

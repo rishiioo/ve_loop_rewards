@@ -110,7 +110,11 @@ function Artwork({ type }: { type: string }) {
   const src = ASSETS[type] || ASSETS.coin;
   const float = type === "gift" || type === "crown";
   return (
-    <div className={`${styles.artwork} ${float ? styles.artworkFloat : ""}`} aria-hidden="true">
+    <div
+      className={`${styles.artwork} ${float ? styles.artworkFloat : ""}`}
+      data-type={type}
+      aria-hidden="true"
+    >
       <img src={src} alt="" loading="lazy" draggable={false} />
     </div>
   );
