@@ -2193,3 +2193,25 @@
 }
 
 
+
+@media (max-width: 440px) {
+  .rewardCard {
+    min-width: 0;
+  }
+  .rewardCard .cardTop {
+    justify-content: center;
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .rewardCard .dayPill,
+  .rewardCard .badge {
+    font-size: 0.56rem;
+    padding: 3px 5px;
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
