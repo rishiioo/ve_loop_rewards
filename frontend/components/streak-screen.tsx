@@ -390,7 +390,11 @@ export function StreakScreen() {
                 >
                   <div className={styles.cardTop}>
                     <span className={styles.dayPill}>Day {item.day}</span>
-                    {item.badge && item.status !== "TODAY" && item.status !== "CLAIMED" && (
+                    {item.badge &&
+                      item.badge !== "Coin" &&
+                      item.badge !== "Coins" &&
+                      item.status !== "TODAY" &&
+                      item.status !== "CLAIMED" && (
                       <span className={styles.badge}>{item.badge}</span>
                     )}
                     {item.status === "CLAIMED" && (
@@ -424,16 +428,7 @@ export function StreakScreen() {
                           handleClaim(item);
                         }}
                       >
-                        {item.reward.currency === "INR" ? (
-                          <>
-                            Claim ₹{item.reward.amount} <ChevronRight size={15} />
-                          </>
-                        ) : (
-                          <>
-                            Claim +{item.reward.amount} <small>VEs</small>{" "}
-                            <ChevronRight size={15} />
-                          </>
-                        )}
+                        Claim
                       </button>
                     ) : item.status === "CLAIMED" ? (
                       <span className={`${styles.stateChip} ${styles.chipDone}`}>

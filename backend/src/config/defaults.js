@@ -63,7 +63,6 @@ exports.STREAK_REWARDS = [
     title: "Daily Reward",
     subtitle: "30 VEs",
     assetType: "coin",
-    badge: "Coins",
   },
   {
     day: 7,

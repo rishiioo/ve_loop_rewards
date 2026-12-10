@@ -531,7 +531,7 @@
   gap: 8px;
 }
 .rewardCard {
-  grid-column: span 3;
+  grid-column: span 4;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -548,10 +548,6 @@
   will-change: transform, border-color, box-shadow;
 }
 
-.rewardCard:nth-child(n + 5) {
-  grid-column: span 4;
-}
-
 .rewardCard:hover {
   transform: translateY(-8px) scale(1.03);
   border-color: rgba(169, 123, 255, 0.8);
@@ -566,26 +562,36 @@
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 6px;
   width: 100%;
   min-height: 26px;
   padding: 0 8px;
   box-sizing: border-box;
 }
-.dayPill,
-.badge {
-  padding: 3px 9px;
+.statusTODAY .cardTop {
+  justify-content: space-between;
+}
+.dayPill {
+  padding: 5px 14px;
   border-radius: 99px;
-  background: #241450;
-  font-size: 0.68rem;
-  font-weight: 700;
+  background: linear-gradient(135deg, #321c72 0%, #201048 100%);
+  border: 1px solid rgba(169, 123, 255, 0.35);
+  color: #f1eeff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
   white-space: nowrap;
   transition: all 0.3s ease;
 }
 .badge {
+  padding: 4px 10px;
+  border-radius: 99px;
   background: #4c1d95;
   color: #eadfff;
+  font-size: 0.72rem;
+  font-weight: 700;
   animation: pop 0.4s ease both;
 }
 .artwork {
@@ -757,7 +763,8 @@
   color: var(--gold);
 }
 .todayTab {
-  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 3px 10px;
   border-radius: 10px;
   background: var(--gold);
@@ -1243,11 +1250,8 @@
 }
 .skeletonCards i {
   display: block;
-  grid-column: span 3;
-  height: 190px;
-}
-.skeletonCards i:nth-child(n + 5) {
   grid-column: span 4;
+  height: 190px;
 }
 .skeletonWhy {
   display: block;
@@ -1550,10 +1554,13 @@
     font-size: 0.7rem;
     padding: 7px 2px;
   }
-  .dayPill,
+  .dayPill {
+    font-size: 0.72rem;
+    padding: 4px 10px;
+  }
   .badge {
-    font-size: 0.62rem;
-    padding: 3px 7px;
+    font-size: 0.65rem;
+    padding: 3px 8px;
   }
   .claimedBadge {
     right: -4px;
@@ -2195,23 +2202,44 @@
 
 
 @media (max-width: 440px) {
-  .rewardCard {
-    min-width: 0;
+  /* Center top row for all cards by default */
+  .rewardGrid .rewardCard .cardTop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-left: 2px;
+    padding-right: 2px;
+    text-align: center;
   }
-  .rewardCard .cardTop {
+
+  /* Days 4-6: stack Day + badge in center */
+  .rewardGrid .rewardCard:nth-child(n + 4):nth-child(-n + 6) .cardTop {
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 0 4px;
+    padding: 3px 4px;
+    text-align: center;
   }
-  .rewardCard .dayPill,
-  .rewardCard .badge {
-    font-size: 0.56rem;
-    padding: 3px 5px;
-    min-width: 0;
-    flex-shrink: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+
+  /* When card is Today: Day pill on left, Today tab on right */
+  .rewardGrid .rewardCard.statusTODAY .cardTop,
+  .rewardGrid .rewardCard.statusTODAY:nth-child(n + 4):nth-child(-n + 6) .cardTop {
+    min-height: 26px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 4px;
+    padding-right: 4px;
+    text-align: initial;
+  }
+
+  .rewardGrid .rewardCard .dayPill {
+    font-size: 0.72rem;
+    padding: 4px 11px;
   }
 }
 
