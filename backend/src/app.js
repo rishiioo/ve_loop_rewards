@@ -81,6 +81,15 @@ if (process.env.NODE_ENV !== "production") {
   app.use(morgan("dev"));
 }
 
+// Root — friendly landing so visiting http://localhost:5000 doesn't look broken.
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    name: "VELoop Rewards API",
+    docs: "/api/health",
+  });
+});
+
 // Health check
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "API is healthy" });
