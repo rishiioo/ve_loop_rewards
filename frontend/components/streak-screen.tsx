@@ -45,11 +45,12 @@ type StreakData = {
     currentDay: number;
     checkedIn: number;
     totalRewards: number;
+    canClaim: boolean;
     status: string;
     nextClaimAt: string | null;
     wasReset: boolean;
   };
-  nextReward: { day: number; amount: number; currency: string; title: string } | null;
+  nextReward: { day: number; amount: number; currency: string; title: string; subtitle: string } | null;
   ultimateReward: {
     day: number;
     amount: number;
@@ -303,8 +304,14 @@ export function StreakScreen() {
                   <img src="/assets/VEs_Coin.png" alt="" className={styles.statArt} draggable={false} />
                 </span>
                 <div>
-                  <small>Total Rewards</small>
+                  <small>Total VEs Earned</small>
                   <b>{data.streak.totalRewards}</b>
+                  <div className={styles.tooltip}>
+                    <span className={styles.tooltipText}>+info</span>
+                    <span className={styles.tooltipContent}>
+                      VEs earned from claimed streak rewards this cycle. Gift Card days pay ₹ to your INR balance, not VEs.
+                    </span>
+                  </div>
                 </div>
               </article>
               <article className={styles.statTile}>
@@ -339,37 +346,42 @@ export function StreakScreen() {
               </article>
             </div>
 
-            {data.ultimateReward && (
-              <article className={styles.ultimate}>
-                <div className={styles.crown}>
-                  <div className={styles.crownGlow} />
-                  <img src="/assets/Top_right.png" alt="" draggable={false} />
-                </div>
-                <div className={styles.ultimateInfo}>
-                  <span>{data.ultimateReward.title}</span>
-                  <strong>₹{data.ultimateReward.amount}</strong>
-                  <small className={styles.amazonChip}>
-                    <img src="/assets/Day-5.png" alt="" width="28" height="20" />
-                    {data.ultimateReward.subtitle}
-                  </small>
-                </div>
-                <div className={styles.ultimateLock}>
-                  <span>
-                    <img src="/assets/Lock-3d.svg" alt="" className={styles.lockArt} draggable={false} />
-                  </span>
-                  <small>
-                    Unlock on
-                    <br />
-                    <b>Day {data.ultimateReward.day}</b>
-                  </small>
-                </div>
-              </article>
-            )}
+            
           </div>
 
           <div className={styles.comeBack}>
-            <Sparkles /> <span>Claim today's reward to start your streak!</span> <Sparkles />
+            {data.streak.status === "COMPLETED" ? (
+              <>
+                <Sparkles /> <span>Congratulations! You&apos;ve completed the 7-day streak! A new cycle starts after the next unlock.</span> <Sparkles />
+              </>
+            ) : data.streak.canClaim ? (
+              <>
+                <Sparkles /> <span>Claim today&apos;s reward to continue your streak!</span> <Sparkles />
+              </>
+            ) : (
+              <>
+                <Sparkles /> <span>Day {data.streak.checkedIn} claimed! Come back tomorrow for your next reward{data.nextReward ? ` (${data.nextReward.currency === "INR" ? `₹${data.nextReward.amount} ${data.nextReward.subtitle}` : `+${data.nextReward.amount} VEs`})` : ""}.</span> <Sparkles />
+              </>
+            )}
           </div>
+
+          <section className={styles.giftCardInfo}>
+            <h3>How Amazon Gift Cards Work</h3>
+            <div className={styles.infoGrid}>
+              <article>
+                <Sparkles /> <b>Complete the Streak</b>
+                <p>Earn your streak by logging in daily and claiming each day's reward.</p>
+              </article>
+              <article>
+                <Sparkles /> <b>Eligibility</b>
+                <p>Available to all verified users who maintain a daily login streak.</p>
+              </article>
+              <article>
+                <Sparkles /> <b>Delivery</b>
+                <p>Gift cards are delivered within 24-48 hours after streak completion.</p>
+              </article>
+            </div>
+          </section>
 
           <div className={styles.rewardGrid}>
             {data.rewards.map((item) => {
@@ -439,9 +451,11 @@ export function StreakScreen() {
                         <X size={13} /> Missed
                       </span>
                     ) : isCountdown ? (
-                      <span className={`${styles.stateChip} ${styles.chipTimer}`}>
+                      <div className={`${styles.stateChip} ${styles.chipTimer}`} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span>Next reward unlocks in</span>
                         <Clock3 size={12} /> {formatClock(remaining!)}
-                      </span>
+                        <span className={styles.exactTime}>(at {new Date(nextClaimAt!).toLocaleTimeString()})</span>
+                      </div>
                     ) : (
                       <span className={styles.stateChip}>
                         <img src="/assets/Lock-3d.svg" alt="" className={styles.lockMini} draggable={false} /> Locked

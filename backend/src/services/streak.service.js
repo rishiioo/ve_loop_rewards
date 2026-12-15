@@ -152,12 +152,17 @@ exports.getStreakState = async (userId) => {
   const canClaim = canClaimNow(cycle, now);
 
   const rewards = [];
+  let totalEarnedVES = 0;
   for (let day = 1; day <= totalDays; day++) {
     const r = rewardsConfig.find((x) => x.day === day);
     if (!r) continue;
     let status = "LOCKED";
     if (day <= lastClaimedDay) status = "CLAIMED";
     else if (day === currentDay && canClaim) status = "TODAY";
+    // Add to total only if claimed/today AND paid in VES (gift cards pay INR, not VEs)
+    if ((status === "CLAIMED" || status === "TODAY") && r.currency === "VES") {
+      totalEarnedVES += r.amount;
+    }
     rewards.push({
       day,
       status,
@@ -187,7 +192,7 @@ exports.getStreakState = async (userId) => {
       currentStreak: lastClaimedDay,
       currentDay,
       checkedIn: lastClaimedDay,
-      totalRewards: totalDays,
+      totalRewards: totalEarnedVES,
       canClaim,
       // null means "claimable now"
       nextClaimAt:
