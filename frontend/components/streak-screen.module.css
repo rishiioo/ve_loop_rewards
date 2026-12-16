@@ -342,45 +342,6 @@
   color: var(--muted);
   line-height: 1.15;
 }
-
-.tooltip {
-  display: inline-block;
-  margin-left: 4px;
-  cursor: help;
-}
-
-.tooltip .tooltipText {
-  visibility: hidden;
-  width: 120px;
-  background-color: #1a0e3d;
-  color: #fff;
-  text-align: center;
-  border-radius: 4px;
-  padding: 4px 8px;
-  position: absolute;
-  z-index: 1;
-  bottom: 125%;
-  left: 50%;
-  margin-left: -60px;
-  opacity: 0;
-  transition: opacity 0.3s;
-  font-size: 0.62rem;
-  line-height: 1.2;
-}
-
-.tooltip .tooltipContent {
-  background-color: #1a0e3d;
-  color: #fff;
-  border-radius: 4px;
-  padding: 4px 8px;
-  font-size: 0.62rem;
-  line-height: 1.2;
-}
-
-.tooltip:hover .tooltipText {
-  visibility: visible;
-  opacity: 1;
-}
 .statTile b {
   font-size: 1.15rem;
   font-weight: 800;
@@ -768,12 +729,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.exactTime {
-  color: var(--muted);
-  font-size: 0.62rem;
-  margin-left: 4px;
-}
-
 .statusCLAIMED {
   border-color: rgba(34, 197, 94, 0.6);
   background: linear-gradient(180deg, rgba(34, 197, 94, 0.1), var(--card));
@@ -846,71 +801,6 @@
   background: #0b0619;
   border-radius: 18px;
   padding: 16px 8px 14px;
-}
-
-.giftCardInfo {
-  border: 1px solid var(--line);
-  background: #1a0e3d;
-  border-radius: 16px;
-  padding: 16px;
-  margin-top: 12px;
-}
-
-.giftCardInfo h3 {
-  margin: 0 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--gold);
-}
-
-.giftCardInfo h3 svg {
-  width: 14px;
-  height: 14px;
-  color: var(--gold);
-}
-
-.infoGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.infoGrid article {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 12px;
-  background: #120a28;
-  transition: all 0.3s ease;
-}
-
-.infoGrid article:hover {
-  border-color: var(--violet);
-  transform: translateY(-2px);
-}
-
-.infoGrid svg {
-  width: 14px;
-  height: 14px;
-  color: var(--violet);
-  flex-shrink: 0;
-}
-
-.infoGrid b {
-  font-size: 0.72rem;
-}
-
-.infoGrid p {
-  margin: 0;
-  font-size: 0.62rem;
-  color: var(--muted);
-  text-align: center;
 }
 .whyPanel h2 {
   margin: 0 0 12px;
@@ -1590,41 +1480,6 @@
   }
   .statTile small {
     font-size: 0.78rem;
-  }
-}
-
-/* 2-column grid below 400px */
-@media (max-width: 400px) {
-  .rewardGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .rewardCard {
-    grid-column: auto;
-    min-height: 200px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .cardTop {
-    min-height: auto;
-  }
-  .dayPill {
-    font-size: 0.7rem;
-    padding: 4px 8px;
-  }
-  .badge {
-    font-size: 0.6rem;
-    padding: 3px 6px;
-  }
-  .rewardAmount {
-    font-size: 1rem;
-  }
-  .rewardCard p {
-    font-size: 0.56rem;
-  }
-  .claimButton {
-    font-size: 0.68rem;
-    padding: 6px 2px;
   }
 }
 

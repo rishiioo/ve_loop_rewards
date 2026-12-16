@@ -43,7 +43,6 @@ exports.STREAK_REWARDS = [
     amount: 1,
     title: "Daily Reward",
     subtitle: "Amazon Gift Card",
-    badge: "Gift Card",
     assetType: "gift",
   },
   {

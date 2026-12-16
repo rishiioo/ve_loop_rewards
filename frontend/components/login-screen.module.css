@@ -1,6 +1,5 @@
 .loginPage {
   min-height: 100vh;
-  min-height: 100dvh;
   background:
     radial-gradient(
       ellipse at 15% 10%,
@@ -397,345 +396,103 @@
     transform: rotate(360deg);
   }
 }
-/* ---------- Mobile (phones): one seamless full screen ----------
-   No card border or seam: shell/hero/form are transparent over the page's
-   purple glow. Visual order is brand -> gift art -> single hero headline ->
-   form subtext (flex order reorders the existing markup, no .tsx changes). */
 @media (max-width: 760px) {
   .loginPage {
     min-height: 100vh;
-    min-height: 100dvh;
-    padding: max(24px, env(safe-area-inset-top))
-      max(16px, env(safe-area-inset-right))
-      max(24px, env(safe-area-inset-bottom))
-      max(16px, env(safe-area-inset-left));
-    place-items: center;
-    overflow-x: hidden;
-    background:
-      radial-gradient(
-        ellipse 90% 55% at 50% -5%,
-        rgba(92, 45, 157, 0.38),
-        transparent 55%
-      ),
-      linear-gradient(145deg, #0b0618, #120a24 55%, #0b0618);
+    padding: 16px 12px;
+    place-items: start;
   }
   .loginShell {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 480px;
+    grid-template-columns: 1fr;
     min-height: 0;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    background: transparent;
-    overflow: visible;
+    max-width: 100%;
+    border-radius: 20px;
+    overflow: hidden;
   }
   .heroSide {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding: 0;
-    background: transparent;
+    padding: 22px 18px 10px;
     overflow: visible;
-    text-align: center;
   }
-  .brand {
-    order: 1;
-    justify-content: center;
-    width: 100%;
-    font-size: 17px;
-    letter-spacing: -0.2px;
-    margin-bottom: 24px;
+  .heroCopy {
+    margin-top: 22px;
+  }
+  .heroCopy h1 {
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .heroCopy > p {
+    font-size: 13px;
+    max-width: 100%;
   }
   .artStage {
-    order: 2;
-    position: relative;
-    width: min(240px, 84vw);
-    height: 144px;
-    margin: 0 auto;
-    overflow: visible;
+    width: min(260px, 92vw);
+    height: 140px;
+    margin: 10px auto 0;
   }
   .artGlow {
-    /* Base already centers the glow behind the stage. */
     width: 200px;
     height: 120px;
   }
   .artCoin {
-    width: 19%;
-    top: 28%;
+    width: 20%;
+    top: 8%;
     left: 2%;
-    transform: rotate(-8deg);
-    z-index: 1;
+    animation-delay: -1s;
   }
   .artGift {
-    width: 52%;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2;
+    width: 34%;
+    top: 52%;
+    left: 33%;
+    animation-delay: -2s;
   }
   .artCrown {
-    width: 21%;
-    top: 22%;
+    width: 24%;
+    top: 6%;
     right: 2%;
-    transform: rotate(6deg);
-    z-index: 1;
+    animation-delay: -0.4s;
   }
-  .heroCopy {
-    order: 3;
-    margin: 16px 0 0;
-    max-width: 340px;
-    text-align: center;
-  }
-  .heroCopy .eyebrow,
-  .heroCopy > p,
-  .heroFooter,
   .artCaption {
-    display: none;
+    padding: 7px 10px;
+    font-size: 10px;
+    white-space: normal;
+    text-align: center;
+    max-width: 220px;
   }
-  .heroCopy h1 {
-    font-size: 24px;
-    line-height: 1.25;
-    letter-spacing: -0.6px;
-    margin: 0;
-    font-weight: 760;
-    color: #f7f3ff;
+  .artCaption img {
+    width: 14px;
+    height: 14px;
+  }
+  .heroFooter {
+    font-size: 10px;
   }
   .formSide {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 24px 0 0;
-    place-items: unset;
-    background: transparent;
-  }
-  .formCard {
-    width: 100%;
-  }
-  /* One heading only on mobile: hero h1 is the heading; keep form's subtext line. */
-  .formHeading {
-    margin-bottom: 0;
-    text-align: center;
-  }
-  .formHeading h2,
-  .formMark,
-  .formHeading .eyebrow {
-    display: none;
-  }
-  .formHeading > p:last-child {
-    font-size: 14px;
-    line-height: 1.5;
-    color: #b7a9d0;
-    margin: 8px auto 0;
-    max-width: 340px;
-  }
-  .fieldLabel {
-    display: block;
-    width: 100%;
-    margin: 16px 0 8px;
-    font-size: 12px;
-    font-weight: 650;
-    color: #ded4ee;
-    text-align: left;
-  }
-  .inputWrap {
-    height: 52px;
-    border-radius: 14px;
-    padding: 0 16px;
-    gap: 12px;
-    width: 100%;
-  }
-  /* 16px stops iOS Safari from zooming the page when an input is focused. */
-  .inputWrap input {
-    font-size: 16px;
-  }
-  .eyeButton {
-    padding: 12px;
-    margin: -6px;
-    min-height: 44px;
-    min-width: 44px;
-  }
-  .forgotRow {
-    margin: 8px 0 16px;
-    text-align: center;
-  }
-  .forgotRow a,
-  .createAccount a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px 8px;
-    min-height: 44px;
-    font-size: 14px;
-  }
-  .submitButton {
-    width: 100%;
-    height: 54px;
-    min-height: 54px;
-    border-radius: 14px;
-    font-size: 16px;
-    font-weight: 750;
-    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
-  }
-  .fieldError {
-    font-size: 12px;
-  }
-  .createAccount {
-    margin: 16px 0 0;
-    text-align: center;
-    font-size: 14px;
-  }
-  .orContainer {
-    margin: 16px 0;
-  }
-  .trust {
-    font-size: 10px;
-    padding-top: 16px;
-    margin-top: 16px;
+    padding: 20px 16px 18px;
+    place-items: start;
   }
   .mobileBrand {
     display: none;
   }
-}
-
-/* Short phones (e.g. iPhone SE / 360x640): compress spacing on the 8px scale
-   so even the register screen keeps its primary button above the fold. */
-@media (max-width: 760px) and (max-height: 720px) {
-  .loginPage {
-    padding-top: max(16px, env(safe-area-inset-top));
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-    place-items: start center;
-  }
-  .brand {
+  .formHeading {
     margin-bottom: 16px;
   }
-  .artStage {
-    width: min(200px, 80vw);
-    height: 112px;
+  .formHeading h2 {
+    font-size: 25px;
   }
-  .artCoin {
-    top: 30%;
+  .formMark {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    margin-bottom: 10px;
   }
-  .artCrown {
-    top: 24%;
-  }
-  .heroCopy {
-    margin-top: 8px;
-  }
-  .heroCopy h1 {
-    font-size: 22px;
-  }
-  .formSide {
-    padding-top: 16px;
-  }
-  .formHeading > p:last-child {
-    margin-top: 8px;
-  }
-  .fieldLabel {
-    margin: 8px 0 8px;
-  }
-  .inputWrap {
-    height: 48px;
-  }
-  .submitButton {
-    height: 52px;
-    min-height: 52px;
-  }
-  .forgotRow {
-    margin: 8px 0 8px;
-  }
-  .createAccount {
-    margin-top: 8px;
-  }
-  .orContainer {
-    margin: 8px 0;
+  .formMark svg,
+  .formMark img {
+    width: 20px;
+    height: 20px;
   }
   .trust {
-    margin-top: 8px;
-    padding-top: 8px;
-  }
-}
-
-/* Tall phones (e.g. 440x956): there is room to keep a little brand art. */
-@media (max-width: 760px) and (min-height: 820px) {
-  .heroSide {
-    padding-bottom: 6px;
-  }
-  .artStage {
-    width: min(260px, 86vw);
-    height: 156px;
-  }
-  .artGlow {
-    width: 220px;
-    height: 132px;
-  }
-  .artCoin {
-    width: 19%;
-    top: 6%;
-    left: 4%;
-  }
-  .artGift {
-    width: 30%;
-    top: 50%;
-  }
-  .artCrown {
-    width: 22%;
-    top: 4%;
-    right: 4%;
-  }
-  .artCaption {
-    display: none;
-  }
-}
-
-/* Narrow phones: guard against horizontal overflow at 320px. */
-@media (max-width: 380px) {
-  .loginPage {
-    padding-left: max(12px, env(safe-area-inset-left));
-    padding-right: max(12px, env(safe-area-inset-right));
-  }
-  .artStage {
-    width: min(200px, 82vw);
-    height: 122px;
-  }
-  .heroCopy h1 {
-    font-size: 22px;
-  }
-}
-
-/* Landscape phones: hero hidden, form only. */
-@media (max-width: 900px) and (max-height: 500px) {
-  .heroSide,
-  .artStage {
-    display: none;
-  }
-  .loginShell {
-    max-width: 480px;
-    margin: 0 auto;
-    border-radius: 0;
-    border: none;
-    box-shadow: none;
-    background: transparent;
-  }
-  .formSide {
-    padding: 16px 16px 20px;
-    place-items: center;
-    text-align: center;
-  }
-  .formCard {
-    width: 100%;
-  }
-  .formHeading {
-    display: block;
-    margin-bottom: 12px;
-  }
-  .formHeading h2 {
-    font-size: 20px;
-    margin: 0;
-  }
-  .submitButton {
-    height: 52px;
+    font-size: 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
